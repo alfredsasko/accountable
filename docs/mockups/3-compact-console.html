@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accountable mockup 3: Compact console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --page: #F0F4F5; --panel: #FFFFFF; --ink: #073B4C; --muted: #4F6D77; --mist: #CDD8DB;
+    --sea: #06D6A0; --sea-t: #05775A; --mari: #FFC145; --mari-t: #8A5D00; --coral: #F78C6B;
+    --cer: #118AB2; --cer-t: #0B6E8F; --rasp: #EF476F; --rasp-t: #C42850;
+    --grid: #E3EAEC; --tint: #F6F9F9;
+    --sans: 'Instrument Sans', system-ui, sans-serif;
+    --serif: 'Instrument Serif', Georgia, serif;
+    --mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 13px/1.45 var(--sans); display: flex; min-height: 100vh; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  a { color: inherit; }
+
+  /* Icon rail: the sidebar collapsed to icons */
+  .side { width: 84px; flex: none; background: var(--ink); }
+  .side-in { position: sticky; top: 0; height: 100vh; padding: 18px 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .mark { width: 40px; height: 40px; border-radius: 12px; background: var(--sea); color: var(--ink); display: grid; place-items: center; font: 700 19px var(--sans); margin-bottom: 18px; }
+  .nav { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+  .nav a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 0 7px; border-radius: 12px; color: var(--mist); text-decoration: none; font-size: 10.5px; font-weight: 500; }
+  .nav a:hover { background: rgba(205, 216, 219, 0.08); }
+  .nav a.on { background: var(--sea); color: var(--ink); font-weight: 600; }
+
+  main { flex: 1; min-width: 0; padding: 20px 24px 24px; }
+  .screen[hidden] { display: none; }
+
+  /* Shared pieces */
+  .top { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .top h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .datechip { font: 500 12px var(--mono); background: var(--panel); border-radius: 8px; padding: 5px 9px; color: var(--muted); }
+  .top .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .top .right .lbl { color: var(--muted); font-size: 12px; font-weight: 500; }
+  .panel { background: var(--panel); border-radius: 12px; padding: 16px; min-width: 0; }
+  .ph { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .ph h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .seg { display: inline-flex; background: #E4EBED; border-radius: 8px; padding: 2px; gap: 2px; }
+  .seg button { border: 0; background: transparent; font: 500 12px var(--sans); color: var(--muted); padding: 5px 10px; border-radius: 6px; cursor: pointer; }
+  .seg button.on { background: var(--ink); color: #FFFFFF; font-weight: 600; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 8px; height: 32px; padding: 0 12px; font: 600 13px var(--sans); cursor: pointer; }
+  .btn.primary { background: var(--sea); color: var(--ink); }
+  .search { display: flex; align-items: center; gap: 8px; height: 32px; width: 220px; padding: 0 10px; border-radius: 8px; background: var(--panel); color: var(--muted); }
+  .tag { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--page); color: var(--muted); }
+  .tag.won { background: rgba(6, 214, 160, 0.16); color: var(--sea-t); }
+  .late { display: inline-flex; align-items: center; gap: 4px; color: var(--rasp-t); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+  svg text.tick { font: 10.5px var(--mono); fill: var(--muted); }
+  svg text.endlabel { font: 600 11.5px var(--mono); fill: var(--ink); }
+  svg text.flabel { font: 600 12.5px var(--sans); fill: var(--ink); }
+  svg text.fsub { font: 11px var(--sans); fill: var(--muted); }
+  svg text.fval { font: 600 12.5px var(--mono); fill: var(--ink); }
+  .mock-tip { position: fixed; z-index: 10; display: none; background: var(--ink); color: #FFFFFF; font-size: 12px; line-height: 1.5; padding: 8px 10px; border-radius: 8px; pointer-events: none; }
+
+  /* Dashboard */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+  .kpi { display: grid; grid-template-rows: auto auto 1fr; }
+  .kpi .h { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-weight: 500; }
+  .kpi .v { font: 500 26px/1.2 var(--mono); letter-spacing: -0.02em; margin: 6px 0 2px; }
+  .kpi .n { color: var(--muted); font-size: 12px; }
+  .kpi .n b { color: var(--ink); font-weight: 600; }
+  .kpi .viz { margin-top: 10px; align-self: end; }
+  .minibars { display: flex; align-items: flex-end; gap: 3px; height: 36px; }
+  .minibars div { flex: 1; background: var(--ink); border-radius: 3px 3px 0 0; min-height: 0; }
+  .minibars div.zero { background: var(--grid); height: 2px !important; border-radius: 2px; }
+  .thin { display: flex; gap: 2px; height: 8px; }
+  .thin div { border-radius: 999px; }
+  .meter { height: 8px; border-radius: 999px; background: rgba(6, 214, 160, 0.18); }
+  .meter div { height: 100%; border-radius: 999px; background: var(--sea); }
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
+  .s8 { grid-column: span 8; } .s4 { grid-column: span 4; } .s12 { grid-column: span 12; }
+  .r2 { grid-row: span 2; }
+
+  .fu { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: start; padding: 8px; border-radius: 8px; }
+  .fu:nth-child(odd) { background: var(--tint); }
+  .box { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid #A9BBC0; margin-top: 1px; }
+  .fu .t { font-weight: 500; }
+  .fu .m { color: var(--muted); font-size: 12px; }
+  .fu .m a { color: var(--sea-t); text-decoration: none; font-weight: 600; }
+  .fu .due { font: 500 11.5px var(--mono); color: var(--muted); white-space: nowrap; }
+  .fu-h { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; }
+  .fu-h.alert { color: var(--rasp-t); }
+
+  table.acts { width: 100%; border-collapse: collapse; }
+  .acts th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 0 10px 6px; }
+  .acts td { padding: 7px 10px; vertical-align: middle; }
+  .acts tbody tr:nth-child(odd) td { background: var(--tint); }
+  .acts td:first-child { border-radius: 8px 0 0 8px; } .acts td:last-child { border-radius: 0 8px 8px 0; }
+  .acts .type { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+  .acts a { color: var(--sea-t); text-decoration: none; font-weight: 600; }
+
+  /* Pipeline */
+  .strip { display: grid; grid-template-columns: auto auto auto 1fr; gap: 28px; align-items: center; padding: 12px 16px; margin-bottom: 12px; }
+  .strip .lbl { color: var(--muted); font-size: 11.5px; font-weight: 500; }
+  .strip .num { font-size: 17px; font-weight: 600; }
+  .strip .legend { display: flex; gap: 14px; margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+  .strip .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .strip .legend i { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+  .board { display: flex; gap: 8px; height: calc(100vh - 44px - 48px - 12px - 78px - 12px); min-height: 520px; }
+  .colm { flex: 1 1 0; min-width: 150px; border-radius: 12px; display: flex; flex-direction: column; min-height: 0; }
+  .colm.closed { flex: 0.82 1 0; }
+  .colm-h { padding: 12px 12px 8px; }
+  .colm-h .t { display: flex; align-items: center; gap: 6px; }
+  .pill { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+  .colm-h .count { font: 600 11.5px var(--mono); color: var(--muted); }
+  .colm-h .add { margin-left: auto; width: 24px; height: 24px; border: 0; border-radius: 7px; background: var(--panel); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+  .colm-h .money { font: 600 15px var(--mono); margin-top: 8px; }
+  .colm-h .exp { font-size: 11.5px; color: var(--muted); }
+  .cards { flex: 1; overflow-y: auto; padding: 2px 8px 8px; display: flex; flex-direction: column; gap: 6px; }
+  .card { background: var(--panel); border-radius: 8px; padding: 9px 10px; cursor: grab; }
+  .card .n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .o { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card .row { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; margin-top: 6px; }
+  .card .v { font: 600 12.5px var(--mono); }
+  .card .p { display: inline-flex; align-items: center; gap: 3px; font: 500 11px var(--mono); color: var(--muted); }
+  .card .p.hand { color: var(--mari-t); font-weight: 600; }
+  .card .d { font: 11px var(--mono); color: var(--muted); }
+  .card .late { margin-top: 4px; }
+  .see-all { display: block; text-align: center; font-size: 11.5px; font-weight: 600; color: var(--sea-t); text-decoration: none; padding: 6px 0; }
+</style>
+</head>
+<body>
+<aside class="side"><div class="side-in">
+  <div class="mark" aria-label="Accountable">A</div>
+  <nav class="nav" id="nav"></nav>
+</div></aside>
+
+<main>
+  <!-- Dashboard -->
+  <section class="screen" id="dashboard">
+    <div class="top">
+      <h1>Dashboard</h1><span class="datechip">2026-11-19</span>
+      <div class="right"><span class="lbl">Won figures for</span>
+        <div class="seg" role="group" aria-label="Period"><button class="on">Quarter to date</button><button>Year to date</button><button>Last quarter</button><button>Last year</button></div>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="panel kpi"><div class="h">Revenue won<span class="tag won">Quarter to date</span></div><div class="v" id="f-rev"></div><div class="n">2026-10-01 to today</div><div class="viz" id="spark"></div></div>
+      <div class="panel kpi"><div class="h">Deals won<span class="tag won">Quarter to date</span></div><div class="v" id="f-won"></div><div class="n" id="f-rate"></div><div class="viz minibars" id="minibars"></div></div>
+      <div class="panel kpi"><div class="h">Open pipeline<span class="tag">Today</span></div><div class="v" id="f-open"></div><div class="n" id="f-open-n"></div><div class="viz thin" id="thin"></div></div>
+      <div class="panel kpi"><div class="h">Expected revenue<span class="tag">Today</span></div><div class="v" id="f-exp"></div><div class="n" id="f-share"></div><div class="viz meter"><div id="meter"></div></div></div>
+    </div>
+
+    <div class="grid">
+      <div class="panel s8">
+        <div class="ph"><h3>Revenue won</h3><span class="sub">Running total, week by week · Q4 2026</span></div>
+        <div id="line"></div>
+      </div>
+      <div class="panel s4 r2">
+        <div class="ph"><h3>Follow-ups</h3>
+          <div class="seg" role="group" aria-label="Follow-ups due by"><button class="on">Week</button><button>Month</button><button>Quarter</button></div>
+        </div>
+        <div id="followups"></div>
+      </div>
+      <div class="panel s4">
+        <div class="ph"><h3>Deals won</h3><span class="sub">Each week</span></div>
+        <div id="bars"></div>
+      </div>
+      <div class="panel s4">
+        <div class="ph"><h3>Funnel</h3><span class="sub" id="f-late"></span></div>
+        <div id="funnel"></div>
+      </div>
+      <div class="panel s12">
+        <div class="ph"><h3>Recent activity</h3><span class="sub">Latest 8 across all records</span></div>
+        <table class="acts"><thead><tr><th style="width:150px">When</th><th style="width:110px">Type</th><th>What happened</th><th style="width:220px">Record</th></tr></thead><tbody id="activity"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pipeline -->
+  <section class="screen" id="pipeline" hidden>
+    <div class="top">
+      <h1>Pipeline</h1><span class="datechip" id="p-count"></span>
+      <div class="right"><div class="search" id="p-search"></div><button class="btn primary" id="p-new"></button></div>
+    </div>
+    <div class="panel strip">
+      <div><div class="lbl">Open pipeline</div><div class="num" id="p-open"></div></div>
+      <div><div class="lbl">Expected revenue</div><div class="num" id="p-exp"></div></div>
+      <div><div class="lbl">Running late</div><div class="num" id="p-late"></div></div>
+      <div><div class="thin" id="p-thin" role="img" aria-label="Open pipeline by stage"></div><div class="legend" id="p-legend"></div></div>
+    </div>
+    <div class="board" id="board"></div>
+  </section>
+</main>
+
+<script src="mock.js"></script>
+<script>
+  const { FIG, STAGES, WEEKS, FOLLOWUPS, ACTIVITY, money, icon, inStage, totals, lateDays } = M;
+  const $ = (id) => document.getElementById(id);
+
+  const NAV = [['dashboard', 'Dashboard'], ['pipeline', 'Pipeline'], ['deals', 'Deals'], ['contacts', 'Contacts'], ['organizations', 'Orgs']];
+  $('nav').innerHTML = NAV.map(([k, label]) => `<a href="#${k}" data-k="${k}" title="${k[0].toUpperCase() + k.slice(1)}">${icon(k, 20)}${label}</a>`).join('');
+
+  // Figure tiles
+  $('f-rev').textContent = money(FIG.revenueWon);
+  $('f-won').textContent = FIG.dealsWon;
+  $('f-rate').innerHTML = `<b>${FIG.winRate}%</b> win rate · ${FIG.dealsLost} lost`;
+  $('f-open').textContent = money(FIG.open.value);
+  $('f-open-n').innerHTML = `<b>${FIG.open.count}</b> open deals`;
+  $('f-exp').textContent = money(FIG.open.expected);
+  const share = Math.round((100 * FIG.open.expected) / FIG.open.value);
+  $('f-share').innerHTML = `<b>${share}%</b> of the open pipeline`;
+  $('meter').style.width = share + '%';
+  const maxCount = Math.max(...WEEKS.map((w) => w.count));
+  $('minibars').innerHTML = WEEKS.map((w) => (w.future ? '<div class="zero" style="opacity:.5"></div>' : w.count ? `<div style="height:${(100 * w.count) / maxCount}%"></div>` : '<div class="zero"></div>')).join('');
+  const open = STAGES.slice(0, 4).map((s) => ({ s, t: totals(inStage(s.key)) }));
+  const segs = open.map(({ s, t }) => `<div style="flex:${t.value};background:${s.fill}" title="${s.name}: ${money(t.value)}"></div>`).join('');
+  $('thin').innerHTML = segs;
+  $('f-late').textContent = `${FIG.late} running late`;
+
+  // Funnel: trapezoids, each one narrowing to the next stage's value
+  function funnel() {
+    const el = $('funnel');
+    const W = el.clientWidth, rowH = 40, gap = 2, labelW = 92, valW = 92;
+    const maxV = Math.max(...open.map((o) => o.t.value));
+    const cw = W - labelW - valW - 16, cx = labelW + 8 + cw / 2;
+    const width = (v) => Math.max(18, (cw * v) / maxV);
+    let g = '';
+    open.forEach(({ s, t }, i) => {
+      const top = width(t.value);
+      const bottom = i < open.length - 1 ? width(open[i + 1].t.value) : top * 0.7;
+      const y = i * (rowH + gap);
+      g += `<path d="M${cx - top / 2},${y}H${cx + top / 2}L${cx + bottom / 2},${y + rowH}H${cx - bottom / 2}Z" fill="${s.fill}"><title>${s.name}: ${money(t.value)}, ${t.count} deals</title></path>`;
+      g += `<text x="0" y="${y + 17}" class="flabel">${s.name}</text><text x="0" y="${y + 32}" class="fsub">${t.count} deals</text>`;
+      g += `<text x="${W}" y="${y + 17}" text-anchor="end" class="fval">${M.moneyShort(t.value)}</text><text x="${W}" y="${y + 32}" text-anchor="end" class="fsub">exp ${M.moneyShort(t.expected)}</text>`;
+    });
+    el.innerHTML = `<svg width="${W}" height="${open.length * (rowH + gap)}" role="img" aria-label="Open pipeline funnel">${g}</svg>`;
+  }
+
+  // Follow-ups
+  const fu = (f) => `
+    <div class="fu">
+      <div class="box" role="checkbox" aria-checked="false" aria-label="Mark done"></div>
+      <div><div class="t">${f.text}</div><div class="m"><a href="#">${f.on}</a></div></div>
+      ${f.overdue ? `<span class="late">${icon('alert', 12)}${f.overdue} ${f.overdue === 1 ? 'day' : 'days'}</span>` : `<span class="due">${f.today ? 'Today' : f.due}</span>`}
+    </div>`;
+  const overdue = FOLLOWUPS.filter((f) => f.overdue), upcoming = FOLLOWUPS.filter((f) => !f.overdue);
+  $('followups').innerHTML =
+    `<div class="fu-h alert"><span>Overdue</span><span>${overdue.length}</span></div>${overdue.map(fu).join('')}` +
+    `<div class="fu-h"><span>Due by Sunday</span><span>${upcoming.length}</span></div>${upcoming.map(fu).join('')}`;
+
+  // Recent activity
+  const TYPE = { call: 'Call', email: 'Email', note: 'Note', stage: 'Stage' };
+  $('activity').innerHTML = ACTIVITY.map((a) => `
+    <tr><td class="num">${a.when}</td><td><span class="type">${icon(a.type, 14)}${TYPE[a.type]}</span></td><td>${a.text}</td><td><a href="#">${a.on}</a></td></tr>`).join('');
+
+  // Pipeline
+  $('p-count').textContent = `${FIG.open.count} open deals`;
+  $('p-open').textContent = money(FIG.open.value);
+  $('p-exp').textContent = money(FIG.open.expected);
+  $('p-late').textContent = FIG.late;
+  $('p-thin').innerHTML = segs;
+  $('p-legend').innerHTML = open.map(({ s, t }) => `<span><i style="background:${s.fill}"></i>${s.name} <span class="num">${Math.round((100 * t.value) / FIG.open.value)}%</span></span>`).join('');
+  $('p-new').innerHTML = icon('plus', 15) + 'New deal';
+  $('p-search').innerHTML = icon('search', 15) + 'Search deals';
+  const TINT = { new: 'rgba(6,214,160,.13)', qualified: 'rgba(255,193,69,.17)', proposal: 'rgba(247,140,107,.15)', negotiation: 'rgba(17,138,178,.12)', won: 'rgba(7,59,76,.08)', lost: 'rgba(7,59,76,.05)' };
+  const card = (d) => {
+    const late = lateDays(d);
+    const closed = d.stage === 'won' || d.stage === 'lost';
+    if (closed) return `<div class="card"><div class="n">${d.name}</div><div class="row"><span class="v">${money(d.value)}</span><span class="d">${d.close}</span></div></div>`;
+    return `<div class="card">
+      <div class="n">${d.name}</div>
+      <div class="o">${d.org}</div>
+      <div class="row"><span class="v">${money(d.value)}</span><span class="p ${d.hand ? 'hand' : ''}" title="${d.hand ? 'Set by hand' : 'Usual for this stage'}">${d.hand ? icon('pencil', 10, 2.5) : ''}${d.prob}%</span><span class="d">${d.close}</span></div>
+      ${late ? `<span class="late">${icon('alert', 12)}Late · ${late} ${late === 1 ? 'day' : 'days'}</span>` : ''}
+    </div>`;
+  };
+  $('board').innerHTML = STAGES.map((s) => {
+    const list = inStage(s.key);
+    const t = totals(list);
+    const closed = s.key === 'won' || s.key === 'lost';
+    return `<div class="colm ${closed ? 'closed' : ''}" style="background:${TINT[s.key]}">
+      <div class="colm-h">
+        <div class="t"><span class="pill" style="background:${s.pill};color:${s.pillInk}">${s.name}</span><span class="count">${t.count}</span>
+          <button class="add" aria-label="Add a deal at ${s.name}">${icon('plus', 14)}</button></div>
+        <div class="money">${money(t.value)}</div>
+        <div class="exp">${closed ? 'This quarter' : `Expected <span class="num" style="color:var(--ink)">${money(t.expected)}</span>`}</div>
+      </div>
+      <div class="cards">${list.map(card).join('')}${closed ? `<a class="see-all" href="#">See all in Deals</a>` : ''}</div>
+    </div>`;
+  }).join('');
+
+  function draw() {
+    if (!$('dashboard').hidden) {
+      M.lineChart($('line'), { height: 236, color: '#06D6A0', stroke: '#05775A', grid: '#E3EAEC', surface: '#FFFFFF', crosshair: '#A9BBC0', every: 1, pad: { l: 50 } });
+      M.barChart($('bars'), { height: 168, color: '#073B4C', grid: '#E3EAEC', barWidth: 14, every: 3, pad: { l: 28, r: 8 } });
+      M.sparkline($('spark'), { height: 36, color: '#06D6A0', stroke: '#05775A', surface: '#FFFFFF' });
+      funnel();
+    }
+  }
+  function show() {
+    const k = location.hash.slice(1) || 'dashboard';
+    const screen = ['dashboard', 'pipeline'].includes(k) ? k : 'dashboard';
+    document.querySelectorAll('.screen').forEach((s) => (s.hidden = s.id !== screen));
+    document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.k === screen));
+    draw();
+  }
+  window.addEventListener('hashchange', show);
+  window.addEventListener('resize', draw);
+  show();
+</script>
+</body>
+</html>

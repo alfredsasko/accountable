@@ -1,6 +1,6 @@
 # Spec: the Accountable MVP
 
-This spec turns `docs/intent.md` into requirements and a design that `docs/plan.md` can be built from. If the two disagree, intent.md wins, except where a concern below has been decided otherwise. The mockup you choose will be recorded in section 5.
+This spec turns `docs/intent.md` into requirements and a design that `docs/plan.md` can be built from. If the two disagree, intent.md wins, except where a concern below has been decided otherwise. The chosen mockup is recorded in section 5, and section 2 follows it.
 
 ## Concerns
 
@@ -40,6 +40,10 @@ These were raised when the spec was drafted, and each recommendation was agreed 
 8. **Two small brand adjustments.**
    - **Fonts:** the brand names Google Fonts, but the app must work offline, so the same three fonts are installed as npm packages (Fontsource) and served with the app.
    - **Colors:** Cerulean and Raspberry are too light behind small white text (3.96:1 and 3.62:1, below the 4.5:1 that small text needs). Small text and buttons use darker shades instead, as the brand already does for Sea Green and Marigold (section 2.1).
+
+9. **Google Chrome for the end-to-end tests.** Raised while making the mockups, and settled on 2026-11-20.
+   - **Decision:** Google Chrome is installed in WSL (Ubuntu 24.04 on arm64, Chrome 158, from Google's arm64 package), and the end-to-end tests use it through Playwright's `chrome` channel, as `docs/TECH_STACK.md` says. Chrome on Windows is used for the user's own check, as success criterion 8 says, and reaches the app through `localhost`.
+   - **Why:** this computer runs Linux on ARM inside WSL, and Chrome wasn't installed there. Google now publishes Chrome for ARM64 Linux, so the tests can run in the same browser the user uses, rather than in Playwright's Chromium. Playwright's own `npx playwright install chrome` refuses Linux on ARM, so Chrome was installed with `apt` instead.
 
 ---
 
@@ -290,13 +294,13 @@ The mockups will settle the details of the look. This section fixes what every m
 **Shapes and spacing**
 
 - **Panels:** rounded (12px), with no outline and no shadow. White on the grey page is enough.
-- **Cards:** 10px corners. A card lifts with a soft shadow only while it's dragged.
+- **Cards:** 8px corners. A card lifts with a soft shadow only while it's dragged.
 - **Buttons and inputs:** 8px corners. Inputs are filled `page` grey with no border, and show a 2px Sea Green ring when focused.
 - **Spacing:** a 4/8/12/16/24/32px scale.
 - **Type sizes:**
-  - page titles: 28px semibold
+  - page titles: 22px semibold. The dashboard has a greeting instead (section 2.3).
   - panel titles: 16px semibold
-  - body: 14px
+  - body: 14px. The Pipeline board uses 13px, so more cards fit.
   - small text: 12px
   - headline figures: 30px JetBrains Mono
 
@@ -311,73 +315,96 @@ The mockups will settle the details of the look. This section fixes what every m
 
 ### 2.2 App shell
 
-- **Sidebar:** a fixed left sidebar, 232px wide, in Midnight with Sea Mist text. At the top is the "Accountable" wordmark in Instrument Sans.
-  - The sidebar can collapse to 64px of icons. The browser remembers the choice.
-- **Navigation,** in daily-use order: Dashboard, Pipeline, Deals, Contacts, Organizations. Icons come from lucide.
-  - The current page is a Sea Green pill with Midnight text.
-- **Content:** 32px padding. Each page opens with a header row: the title on the left, its actions on the right. There's no top bar.
+- **Sidebar:** a narrow icon rail, 84px wide, in Midnight. It's always this width and doesn't collapse or expand.
+  - At the top is a 40px Sea Green square with a Midnight "A", standing for Accountable.
+  - Each page is an icon with a short label under it, in Sea Mist: Dashboard, Pipeline, Deals, Contacts and Orgs. "Orgs" is short for Organizations, and the full name shows on hover and to screen readers.
+  - The current page is a Sea Green rounded square with a Midnight icon and label.
+- **Navigation order:** daily use, as above. Icons come from lucide.
+- **Content:** 24px padding at the sides. Each page opens with a header row: the title on the left, its actions on the right. There's no top bar.
 
 ### 2.3 Screens
 
-**Dashboard.** This is the reference layout; the mockups can vary it.
+**Dashboard.** As in mockup 1 (`docs/mockups/4-chosen-dashboard.png`).
 
 ```
-+----------+------------------------------------------------------------------+
-| SIDEBAR  | Good afternoon                                                   |
-|          |                                                                  |
-|          | WON  [Quarter to date | Year to date | Last quarter | Last year] |
-|          | +-----------------+ +-----------------+   +--------------------+ |
-|          | | Revenue won     | | Deals won       |   | FOLLOW-UPS         | |
-|          | | $412,800        | | 14 . 64% win    |   | [This week|Month|Q]| |
-|          | +-----------------+ +-----------------+   | Overdue (3)        | |
-|          | +-----------------------------------+     |  [ ] Call back ... | |
-|          | | Revenue won, line, running total  |     | Upcoming (5)       | |
-|          | +-----------------------------------+     |  [ ] Send pricing..| |
-|          | | Deals won, bars per week or month |     +--------------------+ |
-|          | +-----------------------------------+     | RECENT ACTIVITY    | |
-|          | OPEN TODAY                                |  Call with ...     | |
-|          | +-----------------+ +-----------------+   |  Moved from ...    | |
-|          | | Open pipeline   | | Expected revenue|   |  ...               | |
-|          | | $1,240,000 . 38 | | $512,300        |   |                    | |
-|          | +-----------------+ +-----------------+   |                    | |
-|          | | Funnel: New > Qualified > Proposal > Negotiation           | |
-|          | +----------------------------------------------------------+ |
-+----------+------------------------------------------------------------------+
++----+-------------------------------------------------------------------------+
+| A  | THURSDAY 2026-11-19                                                     |
+|    | Good afternoon                                                          |
+|[##]|                                                                         |
+|Dash| WON     [Quarter to date|Year to date|Last quarter|Last year]           |
+|    | +--------------+ +------------+ +------------+  +----------------------+ |
+|Pipe| | Revenue won  | | Deals won  | | Win rate   |  | Follow-ups           | |
+|    | | $291,500     | | 11         | | 69%        |  | [This week|Month|Q]  | |
+|Deal| +--------------+ +------------+ +------------+  | ! OVERDUE . 3        | |
+|    | +--------------------------------------------+  | [ ] Send the quote   | |
+|Cont| | Revenue won: line, running total by week   |  |     Kiln monitoring  | |
+|    | +--------------------------------------------+  | DUE BY SUNDAY . 5    | |
+|Orgs| | Deals won: bars by week                    |  | [ ] Confirm start    | |
+|    | +--------------------------------------------+  +----------------------+ |
+|    | OPEN TODAY                   4 deals running late| Recent activity      | |
+|    | +---------------------+ +---------------------+  |  (o) Talked through..| |
+|    | | Open pipeline       | | Expected revenue    |  |  (>) Moved from ...  | |
+|    | | $1,346,500 . 39     | | $470,300            |  |  ...                 | |
+|    | +---------------------+ +---------------------+  |                      | |
+|    | | Pipeline by stage: centered funnel bars    |  |                      | |
+|    | +--------------------------------------------+  +----------------------+ |
++----+-------------------------------------------------------------------------+
 ```
 
-- **Two groups:** "Won" sits with its period picker, so it's clear what the picker changes. "Open today" has no picker.
-- **Funnel:** centered horizontal bars in stage colors, widest at the top. Each bar shows the stage, its deal count, value and expected revenue.
-- **Follow-ups:**
-  - Each row has a checkbox, the description, the related contact or deal as a link, and the due date.
-  - Overdue rows show "Overdue · 3 days" in Raspberry.
-  - Ticking a follow-up marks it done, and it leaves the list.
-- **Recent activity:** each row has a type icon, the description or "Moved from X to Y", the record as a link and the date and time.
+- **Greeting:** the weekday and date in small JetBrains Mono capitals, then "Good morning", "Good afternoon" or "Good evening" in Instrument Serif, about 40px.
+- **Two columns:** the figures and charts on the left. Follow-ups and recent activity on the right, about 400px wide.
+- **Two groups on the left,** each under a small grey heading in capitals:
+  - **Won** has the period picker on the right of its heading, so it's clear what the picker changes. Below it:
+    - three tiles: Revenue won (with the dates the period covers), Deals won (with how many were lost), and Win rate
+    - the Revenue won line chart, in its own panel
+    - the Deals won bar chart, in its own panel
+  - **Open today** has no picker. Its heading says how many deals are running late. Below it:
+    - two tiles: Open pipeline (with the number of open deals) and Expected revenue ("Value × probability of close")
+    - the funnel
+- **Funnel:** a panel titled "Pipeline by stage". Each open stage has a row:
+  - on the left: the stage name, its deal count and usual probability
+  - in the middle: a centered bar in the stage color, as wide as the stage's share of the largest stage's value
+  - on the right: the value, and the expected revenue under it
+- **Follow-ups:** the picker sits under the panel title. Then two groups:
+  - "Overdue", in `raspberry-text` with an alert icon, with each row showing a Raspberry-tinted chip such as "6 days"
+  - "Due by Sunday", "Due by month end" or "Due by quarter end", following the picker, with each row showing its date, or "Today"
+  - Each row has a checkbox, the description and the related contact or deal as a link. Rows alternate a faint tint. Ticking a follow-up marks it done, and it leaves the list.
+- **Recent activity:** each row has a round icon for the type, the description or "Moved from X to Y", then the record as a link and the date and time. Stage changes have a Sea Green tinted icon.
 
-**Pipeline**
+**Pipeline.** As in mockup 3 (`docs/mockups/4-chosen-pipeline.png`).
 
 ```
-Pipeline       Open pipeline $1,240,000 . Expected $512,300 . 38 open deals
-+-----------+ +-----------+ +-----------+ +-------------+ +----------+ +----------+
-| New     9 | | Qualified | | Proposal  | | Negotiation | | Won (Q4) | | Lost (Q4)|
-| $310,000  | | ...       | | ...       | | ...         | | ...      | | ...      |
-| exp $31k  | |           | |           | |             | |          | |          |
-| [+]       | |           | |           | |             | |          | |          |
-| +-------+ | |           | |           | |             | |          | |          |
-| | Deal  | | |           | |           | |             | |          | |          |
-| | Org   | | |           | |           | |             | |          | |          |
-| | $12,500 25% | ...                                                            |
-| | 2026-12-04  | Late . 5 days                                                  |
-| +-------+ | |           | |           | |             | |          | |          |
-+-----------+ +-----------+ +-----------+ +-------------+ +----------+ +----------+
++----+-------------------------------------------------------------------------+
+| A  | Pipeline [39 open deals]                     [Search deals] [+ New deal]|
+|    | +---------------------------------------------------------------------+ |
+|Dash| | Open pipeline  Expected revenue  Running late  ======|=====|====|=== | |
+|    | | $1,346,500     $470,300          4             New 32% Qualified 26% ..| |
+|[##]| +---------------------------------------------------------------------+ |
+|Pipe| +----------+ +----------+ +----------+ +-----------+ +--------+ +------+ |
+|    | |(New) 14 +| |(Qual) 11 | |(Prop) 8  | |(Negot) 6  | |(Won) 11| |(Lost)| |
+|Deal| |$432,000  | |$352,000  | |$339,500  | |$223,000   | |$291,500| |$104k | |
+|    | |Exp $43,200 |...       | |...       | |...        | |This qtr| |      | |
+|Cont| |+--------+| |          | |          | |           | |+------+| |      | |
+|    | ||Name    || |          | |          | |           | ||Name  || |      | |
+|Orgs| ||Org     || |          | |          | |           | ||$ date|| |      | |
+|    | ||$ 10% date |          | |          | |           | |+------+| |      | |
+|    | |+--------+| |          | |          | |           | |See all | |      | |
++----+-------------------------------------------------------------------------+
 ```
 
-- **Columns:** six, sharing the width, at least 200px each. If the screen is too narrow, the board scrolls sideways, and it scrolls on its own while a card is dragged near its edge.
-- **Column headers:** a stage pill, the deal count, total value and expected revenue. Won and Lost say they cover this quarter (concern 2) and link to the rest in Deals.
-- **Adding:** a "+" in each column header opens the New deal form at that stage. The new card goes to the top of the column.
-- **Cards:**
-  - name, organization, value, probability ("Set by hand" when it applies), close date, and "Late · N days" when late
-  - no colored edges
-  - clicking a card opens the deal
+- **Header row:** the title, a chip with the number of open deals, a search box and the New deal button.
+- **Search:** filters the cards by deal name, organization or contact as you type. The totals still count every deal, and a line under the summary says so: "Showing 5 of 50 deals. Totals include all of them."
+- **Summary panel:** open pipeline, expected revenue and the number of deals running late. Beside them is a thin bar split by stage, with each open stage's share of the pipeline value under it, such as "New 32%".
+- **Columns:**
+  - six columns sharing the width, at least 150px each. Won and Lost are a little narrower than the open stages. If the screen is too narrow, the board scrolls sideways, and it scrolls on its own while a card is dragged near its edge.
+  - each column is tinted with its stage color: New 13%, Qualified 17%, Proposal 15%, Negotiation 12%, and Midnight at 8% for Won and 5% for Lost. This is a fill, never a border.
+  - each column scrolls on its own, so the board always fits the window.
+- **Column headers:** the stage as a filled pill, the deal count, a "+" button, the total value, and the expected revenue. Won and Lost say "This quarter" (concern 2), and end with a "See all in Deals" link.
+- **Adding:** the "+" opens the New deal form at that stage. The new card goes to the top of the column.
+- **Cards** are white, compact, and have no colored edges.
+  - **Open deals:** the name and organization on one line each, cut short with "…" if too long. Then the value, the probability and the close date on one row. A probability set by hand shows a pencil icon and Marigold text, with "Set by hand" on hover. A late deal adds "Late · 5 days" in `raspberry-text` with an alert icon.
+  - **Won and Lost:** just the name, value and close date.
+  - Clicking a card opens the deal.
 - **While dragging:** a gap shows where the card will land. The totals change the moment it drops.
 
 **Tables** (Organizations, Contacts, Deals)
@@ -547,4 +574,14 @@ Beyond the list in `intent.md`, these were considered and left out:
 
 ## 5. Chosen mockup
 
-To be filled in at "Choose the look".
+Three mockups were made on 2026-11-19. The look combines parts of two of them, chosen on 2026-11-20:
+
+| Part | Taken from | What it brings |
+|---|---|---|
+| Sidebar | Mockup 3, Compact console | A narrow Midnight icon rail with labels, leaving more width for the pages |
+| Dashboard | Mockup 1, Midnight rail | The calm two-column layout: won figures and charts under their period picker, then what's open today, with follow-ups and recent activity beside them |
+| Pipeline | Mockup 3, Compact console | Stage-tinted columns, compact cards, a summary panel with the split of the pipeline by stage, and search |
+
+Mockup 4, `docs/mockups/4-chosen.html`, puts the three together, with screenshots beside it. It was chosen as the final design on 2026-11-20. It's the reference for the build and for comparing the app with the design at Test. Mockups 1 to 3 stay as the record of the options.
+
+Not taken: mockup 2 (Open ledger), with its dark hero panel and split-bar pipeline. Mockup 3's dashboard, with its figure tiles with small charts and its funnel drawn as trapezoids. And the wide sidebar of mockups 1 and 2.

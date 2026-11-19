@@ -4,6 +4,9 @@
 
 - **Plan: done.** `docs/intent.md` updated after an interview. Added: stage probabilities, the rule for deleting linked records, timeline sharing, what happens on Won/Lost, required fields, dashboard period and follow-up pickers, sample data size, date format, Chrome only, and who does the final check.
 - **Design: spec done.** `docs/spec.md` has the requirements and the design. All eight concerns at the top were agreed as recommended.
-- Next: make three mockups in `docs/mockups/` and choose one.
+- **Design: mockups made.** Three mockups of the dashboard and pipeline are in `docs/mockups/`, each an HTML file with two screenshots beside it. They share their sample data in `mock.js`.
+- **Design: look chosen.** The sidebar and Pipeline come from mockup 3 and the Dashboard from mockup 1. They're combined in `docs/mockups/4-chosen.html`, the reference for the build. `docs/spec.md` sections 2.2, 2.3 and 5 describe the design.
+- Google Chrome 158 is installed in WSL for the end-to-end tests (concern 9 in the spec).
+- Next: Build (`docs/plan.md`).
 
 The app hasn't been built yet, so there's nothing to run.
