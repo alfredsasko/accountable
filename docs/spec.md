@@ -477,7 +477,7 @@ Chrome  --  React app (Vite, port 5173)  --/api-->  FastAPI (port 8000)  --  SQL
 ```
 
 - **Running both:** `npm run dev` starts both servers together with `concurrently`. Vite passes `/api` requests on to FastAPI.
-- **Where the rules live:** every business rule from 1.3 and 1.4 is in one backend module: stage changes, deletes, timelines and dashboard figures. Every route goes through it, so the board, the deal page and the edit form all behave the same way.
+- **Where the rules live:** every business rule from 1.3 and 1.4 is in the backend's service layer, with one service for each area: organizations, contacts, deals, activities and the dashboard. Routes only call their own area's service, and never change the data themselves. A deal's stage only changes through one function in the deals service, so the board, the deal page and the edit form all behave the same way.
 - **What the frontend works out:** only formatting and the board's instant totals, using the same formula as the backend. The server's numbers replace them once the save finishes.
 - **Server-only figures:** the API returns each deal's expected revenue, days late and "set by hand" flag ready-made, so there's one source of truth.
 
@@ -497,7 +497,7 @@ Chrome  --  React app (Vite, port 5173)  --/api-->  FastAPI (port 8000)  --  SQL
 | Dates | date-fns |
 | Fonts, served offline | Fontsource |
 | Styling | CSS Modules, with the color tokens as CSS variables in one file |
-| Backend | FastAPI, Pydantic, SQLAlchemy Core, Uvicorn |
+| Backend | FastAPI, Pydantic, pydantic-settings, SQLAlchemy Core, Uvicorn |
 | Running both servers | concurrently |
 | Tests | Vitest with Testing Library, pytest with FastAPI's TestClient, Playwright Test |
 
