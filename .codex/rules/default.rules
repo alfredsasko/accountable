@@ -1,3 +1,0 @@
-prefix_rule(pattern = ["uv"], decision = "allow")
-prefix_rule(pattern = ["npm", "test"], decision = "allow")
-prefix_rule(pattern = ["git", "push"], decision = "prompt")

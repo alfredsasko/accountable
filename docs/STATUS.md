@@ -35,8 +35,8 @@
   - **Fixed, bug:** editing an activity always sent "When" back, rounded to the minute, so editing only the description turned 14:35:27 into 14:35:00. That could move it below a stage change on timelines and in recent activity. "When" is now sent only when it changed.
   - **Fixed, plan:** plan 1.1 now gives the real `test` scripts (all three run, a table of exit codes, `.only` fails the run), Phase 4 names the `SquareKanban` and `Briefcase` icons, and section 6 records both.
   - **Fixed, nit:** a deal added with "+" at Won or Lost with a close date outside this quarter saved, but its card didn't appear and nothing said why. The Pipeline now says "... saved. It closed outside this quarter, so it's in Deals, not on the Pipeline."
-  - **Merged:** `mvp` is merged into `main`, with `mvp` taking precedence in every conflict. `main`'s versions of `AGENTS.md`, `.claude/settings.json` and `.mcp.json` were replaced (its `enabledMcpjsonServers` setting went; mvp's deny, ask and allow rules stay). The brand skill is `.claude/skills/brand/SKILL.md`, and `main`'s `.agents/skills/brand` copy was dropped. `main`'s `.agents/skills/frontend-design`, `.codex` and `.vscode` files are kept, since they don't conflict.
-- **Next:** the user's own pass in Chrome and sign-off (success criterion 8).
+  - **Open, merge:** `main` has moved on. Merging it conflicts in `.claude/settings.json`, `.mcp.json` and `AGENTS.md`, `.claude/skills/brand` is a file on one side and a folder on the other, and `docs/BRAND.md` was moved to different places on each side. These need resolving by hand. No app code conflicts.
+- **Next:** resolve the merge with `main`, then the user's own pass in Chrome and sign-off (success criterion 8).
 
 ## How to run it
 
