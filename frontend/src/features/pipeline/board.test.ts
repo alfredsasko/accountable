@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyMove, boardIndex, placeOf } from '@/features/pipeline/board'
+import { applyMove, boardIndex, placeOf, shownOnBoard } from '@/features/pipeline/board'
 import { STAGES, type StageKey } from '@/features/deals/stages'
 import type { Deal } from '@/features/deals/types'
 import type { Board } from '@/features/pipeline/types'
@@ -136,5 +136,22 @@ describe('boardIndex', () => {
   it('goes to the top of a column with nothing on show', () => {
     expect(boardIndex(all, [99], 99)).toBe(0)
     expect(boardIndex([], [99], 99)).toBe(0)
+  })
+})
+
+describe('shownOnBoard', () => {
+  const QUARTER = '2026-10-01'
+
+  it('shows every open deal, whatever its close date', () => {
+    expect(shownOnBoard('proposal', '2025-01-15', QUARTER)).toBe(true)
+    expect(shownOnBoard('new', null, QUARTER)).toBe(true)
+  })
+
+  it("shows Won and Lost deals closed this quarter only", () => {
+    expect(shownOnBoard('won', '2026-10-01', QUARTER)).toBe(true)
+    expect(shownOnBoard('lost', '2026-12-31', QUARTER)).toBe(true)
+    expect(shownOnBoard('won', '2026-09-30', QUARTER)).toBe(false)
+    expect(shownOnBoard('lost', '2027-01-01', QUARTER)).toBe(false)
+    expect(shownOnBoard('won', null, QUARTER)).toBe(false)
   })
 })

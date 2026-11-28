@@ -5,6 +5,9 @@ import DealForm from '@/features/deals/DealForm'
 import type { Deal } from '@/features/deals/types'
 import { fakeFetch, renderWithApp } from '@/test/render'
 
+const toast = vi.hoisted(() => vi.fn())
+vi.mock('sonner', () => ({ toast }))
+
 const DATA = {
   '["meta"]': { today: '2026-11-19', now: '2026-11-19T13:30:00Z', quarter_start: '2026-10-01', stages: [] },
   '["organizations"]': [
@@ -35,11 +38,15 @@ const ORPHAN: Deal = {
   updated_at: '2026-11-01T10:00:00Z',
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  toast.mockClear()
+})
 
-function setup(props: Partial<Parameters<typeof DealForm>[0]> = {}) {
+/** answer: what the server sends back for a save, on top of what was sent */
+function setup(props: Partial<Parameters<typeof DealForm>[0]> = {}, answer: object = {}) {
   const all = fakeFetch((method, path, body) => {
-    if (method !== 'GET') return { status: 201, body: { id: 99, ...(body as object) } }
+    if (method !== 'GET') return { status: 201, body: { id: 99, ...(body as object), ...answer } }
     const key = JSON.stringify([path.slice(1)]) as keyof typeof DATA
     return { status: 200, body: DATA[key] }
   })
@@ -59,6 +66,8 @@ function setup(props: Partial<Parameters<typeof DealForm>[0]> = {}) {
 
 const save = () => screen.getByRole('button', { name: 'Save' })
 const field = (name: string) => screen.getByRole('textbox', { name })
+// The label gains a required mark at Won and Lost.
+const closeDate = () => screen.getByLabelText(/^Close date/) as HTMLInputElement
 
 async function choose(label: string, option: string) {
   await userEvent.click(screen.getByRole('combobox', { name: label }))
@@ -120,12 +129,89 @@ describe('DealForm', () => {
     expect(field('Probability (%)')).toHaveValue('10')
     await choose('Stage', 'Proposal')
     expect(field('Probability (%)')).toHaveValue('50')
-    expect(screen.getByLabelText('Close date')).toHaveValue('')
+    expect(closeDate()).toHaveValue('')
     await choose('Stage', 'Won')
     expect(field('Probability (%)')).toHaveValue('100')
-    expect(screen.getByLabelText('Close date')).toHaveValue('2026-11-19')
+    expect(closeDate()).toHaveValue('2026-11-19')
     await choose('Stage', 'Lost')
     expect(field('Probability (%)')).toHaveValue('0')
+  })
+
+  it('puts the close date back when the stage goes from Won back to an open one', async () => {
+    setup({ deal: { ...ORPHAN, organization: { id: 1, name: 'Acme' } } })
+    expect(closeDate()).toHaveValue('2026-12-01')
+    await choose('Stage', 'Won')
+    expect(closeDate()).toHaveValue('2026-11-19')
+    await choose('Stage', 'Lost')
+    await choose('Stage', 'Negotiation')
+    expect(closeDate()).toHaveValue('2026-12-01')
+    // A date changed by hand after the form filled in today is kept.
+    await choose('Stage', 'Won')
+    await userEvent.clear(closeDate())
+    await userEvent.type(closeDate(), '2026-11-18')
+    await choose('Stage', 'Proposal')
+    expect(closeDate()).toHaveValue('2026-11-18')
+  })
+
+  it("puts back the deal's own close date and probability when the stage returns to it", async () => {
+    const won: Deal = { ...ORPHAN, organization: { id: 1, name: 'Acme' }, stage: 'won', probability: 100, close_date: '2026-08-01' }
+    const { calls } = setup({ deal: won })
+    await choose('Stage', 'Lost')
+    expect(closeDate()).toHaveValue('2026-11-19')
+    await choose('Stage', 'Won')
+    expect(closeDate()).toHaveValue('2026-08-01')
+    await userEvent.click(save())
+    await waitFor(() => expect(calls.length).toBe(1))
+    expect(calls[0].body).toMatchObject({ stage: 'won', close_date: '2026-08-01' })
+  })
+
+  it('keeps a probability set by hand when the stage goes away and comes back', async () => {
+    setup({ deal: { ...ORPHAN, organization: { id: 1, name: 'Acme' }, probability: 60, set_by_hand: true } })
+    await choose('Stage', 'Negotiation')
+    expect(field('Probability (%)')).toHaveValue('75')
+    await choose('Stage', 'Proposal')
+    expect(field('Probability (%)')).toHaveValue('60')
+  })
+
+  it('says what happened when an edit wins the deal', async () => {
+    const effects = { close_date_set: true, contact_now_customer: { id: 10, name: 'Zoe Acme' } }
+    setup({ deal: { ...ORPHAN, organization: { id: 1, name: 'Acme' } } }, { effects })
+    await choose('Stage', 'Won')
+    await userEvent.click(save())
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith('Orphan deal won. Close date set to 2026-11-19. Zoe Acme is now a customer.'),
+    )
+  })
+
+  it('gives no message for an edit that keeps the stage', async () => {
+    const { calls } = setup({ deal: { ...ORPHAN, organization: { id: 1, name: 'Acme' } } }, { effects: { close_date_set: false, contact_now_customer: null } })
+    await userEvent.type(field('Name'), ' 2')
+    await userEvent.click(save())
+    await waitFor(() => expect(calls.length).toBe(1))
+    expect(toast).not.toHaveBeenCalled()
+  })
+
+  it("can't save a won or lost deal with its close date cleared", async () => {
+    const won: Deal = { ...ORPHAN, organization: { id: 1, name: 'Acme' }, stage: 'won', probability: 100, close_date: '2026-11-10' }
+    const { calls } = setup({ deal: won })
+    expect(save()).toBeEnabled()
+    await userEvent.clear(closeDate())
+    expect(save()).toBeDisabled()
+    await userEvent.type(closeDate(), '2026-11-12')
+    expect(save()).toBeEnabled()
+    await userEvent.click(save())
+    await waitFor(() => expect(calls.length).toBe(1))
+    expect(calls[0].body).toMatchObject({ stage: 'won', close_date: '2026-11-12' })
+  })
+
+  it('lets a new deal at Won leave the close date for the server to fill in', async () => {
+    const { calls } = setup({ initialStage: 'won' })
+    expect(screen.getByText('Today if left empty.')).toBeInTheDocument()
+    await fillRequired()
+    expect(save()).toBeEnabled()
+    await userEvent.click(save())
+    await waitFor(() => expect(calls.length).toBe(1))
+    expect(calls[0].body).toMatchObject({ stage: 'won', close_date: null })
   })
 
   it('fixes the probability at Won and Lost', async () => {

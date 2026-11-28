@@ -89,6 +89,8 @@ def make_client(db_path):
             create_tables(engine)
             engine.dispose()
         clock.freeze_at(NOW)
+        # TestClient sends "Host: testserver".
+        settings.setdefault("allowed_hosts", ["testserver"])
         app = create_app(Settings(db=path, now=None, **settings))
         client = TestClient(app, raise_server_exceptions=False)
         client.__enter__()

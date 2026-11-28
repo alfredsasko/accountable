@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { z } from 'zod'
@@ -18,16 +19,27 @@ const fresh = (): Values => ({ type: 'note', description: '', occurred_at: local
 /** The "Log activity" box at the top of a timeline. */
 export default function LogActivity({ dealId, contactId }: { dealId?: number; contactId?: number }) {
   const form = useForm<Values>({ resolver: zodResolver(activitySchema), defaultValues: fresh() })
-  const { register, handleSubmit, formState, watch, reset, setError, control } = form
-  const log = useLogActivity(() => reset(fresh()))
+  const { register, handleSubmit, formState, watch, reset, setError, setValue, control } = form
+  // Set only by typing or picking in "When" itself. The form's own "changed" flag
+  // compares with the starting time, so a time set back to it would count as untouched.
+  const whenByHand = useRef(false)
+  const log = useLogActivity(() => {
+    whenByHand.current = false
+    reset(fresh())
+  })
   const prefix = dealId ? `deal-${dealId}` : `contact-${contactId}`
+
+  // "When" left as it was filled in means now, at the moment of saving. The box
+  // may have been open for a while, and its starting time would be out of date.
+  const when = (value: string) => (whenByHand.current ? new Date(value) : new Date()).toISOString()
+  const whenField = register('occurred_at')
 
   const submit = handleSubmit((values) => {
     log.mutate(
       {
         type: values.type,
         description: values.description.trim(),
-        occurred_at: new Date(values.occurred_at).toISOString(),
+        occurred_at: when(values.occurred_at),
         follow_up_date: orNull(values.follow_up_date),
         deal_id: dealId ?? null,
         contact_id: contactId ?? null,
@@ -57,6 +69,10 @@ export default function LogActivity({ dealId, contactId }: { dealId?: number; co
           placeholder="What happened?"
           aria-invalid={!!errors.description}
           {...register('description')}
+          // Starting to write brings "When" up to now, unless it was changed by hand.
+          onFocus={() => {
+            if (!whenByHand.current) setValue('occurred_at', localInputDateTime(new Date()))
+          }}
         />
         {errors.description && (
           <p className={styles.error} role="alert">
@@ -66,7 +82,15 @@ export default function LogActivity({ dealId, contactId }: { dealId?: number; co
         <div className={styles.row}>
           <label className={styles.field}>
             <span>When</span>
-            <input className="input num" type="datetime-local" {...register('occurred_at')} />
+            <input
+              className="input num"
+              type="datetime-local"
+              {...whenField}
+              onChange={(e) => {
+                whenByHand.current = true
+                return whenField.onChange(e)
+              }}
+            />
           </label>
           <label className={styles.field}>
             <span>Follow-up date</span>

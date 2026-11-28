@@ -176,6 +176,24 @@ test('add a deal with a column\'s "+", and it goes to the top at that stage', as
   await expect(region(page, 'negotiation').locator('[data-deal-id]').first()).toContainText('Harbour sensors')
 })
 
+test('a deal added at Won with a close date before this quarter says it is in Deals', async ({ page, api }) => {
+  await page.goto('/pipeline')
+  const before = await cardIds(page, 'won')
+  await page.getByRole('button', { name: 'Add a deal at Won' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New deal' })
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Old harbour win')
+  await dialog.getByRole('combobox', { name: 'Organization' }).click()
+  await page.getByRole('option', { name: 'Corran Shipping' }).click()
+  await dialog.getByRole('textbox', { name: 'Value ($)' }).fill('9000')
+  await dialog.getByLabel('Close date').fill('2026-06-30')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(toast(page)).toContainText("Old harbour win saved. It closed outside this quarter, so it's in Deals, not on the Pipeline.")
+  expect(await cardIds(page, 'won')).toEqual(before)
+  const saved = (await getJson<Deal[]>(api, 'deals')).find((d) => d.name === 'Old harbour win')!
+  expect(saved).toMatchObject({ stage: 'won', close_date: '2026-06-30' })
+})
+
 test('late deals stand out on cards and in Deals', async ({ page, api }) => {
   const b = await board(api)
   const late = b.columns.flatMap((c) => c.deals).filter((d) => d.days_late !== null)

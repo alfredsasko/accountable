@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { useSave } from '@/lib/mutations'
-import type { Deal, DealDeletePreview, DealInput } from '@/features/deals/types'
+import type { Deal, DealDeletePreview, DealInput, DealSaved } from '@/features/deals/types'
 
 export const dealKeys = {
   all: ['deals'] as const,
@@ -31,8 +31,8 @@ export function useCreateDeal(onSuccess?: (deal: Deal) => void) {
   return useSave((input: DealInput) => api.post<Deal>('/deals', input), { onSuccess })
 }
 
-export function useUpdateDeal(id: number, onSuccess?: (deal: Deal) => void) {
-  return useSave((input: Partial<DealInput>) => api.patch<Deal>(`/deals/${id}`, input), { onSuccess })
+export function useUpdateDeal(id: number, onSuccess?: (deal: DealSaved) => void) {
+  return useSave((input: Partial<DealInput>) => api.patch<DealSaved>(`/deals/${id}`, input), { onSuccess })
 }
 
 export function useDeleteDeal(onSuccess?: (id: number) => void) {

@@ -125,3 +125,12 @@ def test_the_test_reset_call_refills_the_database(make_client, tmp_path):
     assert response.status_code == 200
     assert response.json() == {"organizations": 25, "contacts": 80, "deals": 140, "activities": 350}
     assert client.get("/api/deals/1").status_code == 200
+
+
+def test_the_api_answers_only_to_this_computers_names(make_client):
+    # The default hosts, as `npm run dev` runs them, rather than the test client's.
+    client = make_client(allowed_hosts=["localhost", "127.0.0.1"])
+    for host in ("localhost:5173", "127.0.0.1:8000"):
+        assert client.get("/api/meta", headers={"host": host}).status_code == 200
+    # A web page that points its own name at this computer (DNS rebinding) is refused.
+    assert client.get("/api/contacts", headers={"host": "evil.example:8000"}).status_code == 400

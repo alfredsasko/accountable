@@ -14,3 +14,6 @@ class Settings(BaseSettings):
     now: datetime | None = None
     # Mounts POST /api/test/reset. Only the end-to-end servers set it.
     test: bool = False
+    # Host names the API answers to. Anything else is refused, so a web page
+    # can't reach the API through DNS rebinding (its own name pointed at this computer).
+    allowed_hosts: list[str] = ["localhost", "127.0.0.1"]

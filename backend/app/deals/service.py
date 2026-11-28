@@ -22,6 +22,7 @@ from app.deals.schemas import (
     DealIn,
     DealOut,
     DealPatch,
+    DealSaved,
     Effects,
     MoveIn,
     MoveOut,
@@ -30,6 +31,8 @@ from app.deals.schemas import (
 from app.deals.stages import CLOSED_STAGES, OPEN_STAGES, STAGES, USUAL_PROBABILITY, total_expected_revenue
 from app.organizations import service as organizations_service
 from app.tables import deals, stage_changes
+
+CLOSED_NEEDS_DATE = "A won or lost deal needs a close date."
 
 # ---------- Reading ----------
 
@@ -184,28 +187,34 @@ def create_deal(conn: Connection, data: DealIn) -> DealOut:
     return _get(conn, deal_id)
 
 
-def update_deal(conn: Connection, deal_id: int, data: DealPatch) -> DealOut:
+def update_deal(conn: Connection, deal_id: int, data: DealPatch) -> DealSaved:
     """A new stage goes through change_stage() first, then any probability and
-    close date in the request are applied on top. Won and Lost keep 100% and 0%."""
+    close date in the request are applied on top. Won and Lost keep 100% and 0%.
+    The answer carries the stage change's effects, for the frontend's message."""
     row = _row(conn, deal_id)
     sent = data.sent()
     _check_links(conn, sent)
+    stage = sent.get("stage") or row.stage
+    # A won or lost deal always has its actual close date, or it would drop out
+    # of the board's Won and Lost columns and the dashboard's won figures.
+    if stage in CLOSED_STAGES and "close_date" in sent and sent["close_date"] is None:
+        raise Invalid({"close_date": CLOSED_NEEDS_DATE})
     now = clock.now()
 
     fields = {k: v for k, v in sent.items() if k in ("name", "organization_id", "main_contact_id", "value")}
     if fields:
         conn.execute(update(deals).where(deals.c.id == deal_id).values(**fields, updated_at=now))
 
-    stage = sent.get("stage") or row.stage
+    effects = Effects()
     if stage != row.stage:
-        change_stage(conn, deal_id, stage)
+        effects = change_stage(conn, deal_id, stage)
 
     after = {k: v for k, v in sent.items() if k in ("probability", "close_date")}
     if stage in CLOSED_STAGES and "probability" in after:
         after["probability"] = USUAL_PROBABILITY[stage]
     if after:
         conn.execute(update(deals).where(deals.c.id == deal_id).values(**after, updated_at=now))
-    return _get(conn, deal_id)
+    return DealSaved(**_get(conn, deal_id).model_dump(), effects=effects)
 
 
 # ---------- Deleting ----------

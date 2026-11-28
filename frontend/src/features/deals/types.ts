@@ -29,5 +29,7 @@ export type DealInput = {
 }
 
 export type Effects = { close_date_set: boolean; contact_now_customer: Ref | null }
+/** A deal after an edit, with what its stage change did */
+export type DealSaved = Deal & { effects: Effects }
 export type MoveResult = { deal: Deal; effects: Effects }
 export type DealDeletePreview = { activities: number; stage_changes: number }

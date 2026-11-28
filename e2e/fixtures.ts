@@ -37,13 +37,14 @@ export const test = base.extend<Fixtures>({
       const errors: string[] = []
       const allowed: RegExp[] = []
       page.on('console', (message) => {
-        if (message.type() === 'error') errors.push(message.text())
+        // Warnings count too, such as React's warnings about a component's props.
+        if (message.type() === 'error' || message.type() === 'warning') errors.push(message.text())
       })
       page.on('pageerror', (error) => errors.push(String(error)))
       await use({ errors, allow: (pattern) => allowed.push(pattern) })
       expect(
         errors.filter((error) => !allowed.some((pattern) => pattern.test(error))),
-        'console errors',
+        'console errors and warnings',
       ).toEqual([])
     },
     { auto: true },

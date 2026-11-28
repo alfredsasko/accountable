@@ -1,5 +1,6 @@
 /** Pure functions for the board: apply a move, work out the totals, and turn a
  *  drop into the index the server needs. */
+import { endOfQuarter, format, parseISO } from 'date-fns'
 import type { Deal } from '@/features/deals/types'
 import {
   CLOSED_STAGES,
@@ -13,6 +14,14 @@ import type { Board, BoardColumn } from '@/features/pipeline/types'
 
 function daysBetween(earlier: string, later: string): number {
   return Math.round((Date.parse(later) - Date.parse(earlier)) / 86_400_000)
+}
+
+/** Open deals always show on the board. Won and Lost show this quarter's deals
+ *  only, as the server decides (shown_on_board in deals/service.py). */
+export function shownOnBoard(stage: StageKey, closeDate: string | null, quarterStart: string): boolean {
+  if (!CLOSED_STAGES.includes(stage)) return true
+  const quarterEnd = format(endOfQuarter(parseISO(quarterStart)), 'yyyy-MM-dd')
+  return closeDate !== null && quarterStart <= closeDate && closeDate <= quarterEnd
 }
 
 /** A column's count, value and expected revenue. */

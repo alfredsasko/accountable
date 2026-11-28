@@ -29,10 +29,10 @@ The commands, in the root `package.json`:
 | `dev:api` | `uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir backend` |
 | `dev:web` | `npm run dev --workspace frontend`: Vite on port 5173, which opens the browser |
 | `seed` | `uv run python -m app.seed` |
-| `test` | `npm run test:backend && npm run test:frontend && npm run test:e2e` |
+| `test` | `concurrently --max-processes 1 --names backend,frontend,e2e --timings "npm:test:backend" "npm:test:frontend" "npm:test:e2e"`: the three in turn, all three even if one fails, with a table of exit codes at the end |
 | `test:backend` | `uv run pytest` |
-| `test:frontend` | `npm run test --workspace frontend`: a type check, then `vitest run` |
-| `test:e2e` | `playwright test` |
+| `test:frontend` | `npm run test --workspace frontend`: a type check, then `vitest run --allowOnly=false` |
+| `test:e2e` | `playwright test --forbid-only` |
 
 No script sets an environment variable inline, because that breaks on Windows. Test settings live in `playwright.config.ts` and in the pytest fixtures instead.
 
@@ -420,7 +420,7 @@ Goal: the shell, the look and the plumbing that every screen shares.
    - buttons and inputs: 8px corners
    - inputs: filled `page` grey with no border, and a 2px Sea Green ring when focused
 2. **The shell,** in `app/Shell.tsx`: the 84px Midnight icon rail from mockup 4 and spec 2.2.
-   - lucide icons: `LayoutDashboard`, `Columns3`, `Handshake`, `Users` and `Building2`
+   - lucide icons: `LayoutDashboard`, `SquareKanban`, `Briefcase`, `Users` and `Building2`
    - "Orgs" has an `aria-label` and a tooltip that say "Organizations"
 3. **Routes,** in `app/App.tsx`: an empty page for each, in its feature folder, with its `PageHeader`.
 4. **Data:** `lib/api.ts`, `app/queryClient.ts` and `app/NoServerBanner.tsx`, with the wording from spec 2.4.
@@ -505,7 +505,7 @@ Goal: success criterion 4. This is the riskiest phase (section 3). Everything he
    - it applies the move to the cached board at once, in `onMutate`
    - if the save fails, it puts the card back and shows the message
    - messages follow section 2.1. The Won message follows spec 2.4.
-7. **Adding in a column:** "+" opens `DealForm` from `features/deals/` at that stage, and the new card appears at the top.
+7. **Adding in a column:** "+" opens `DealForm` from `features/deals/` at that stage, and the new card appears at the top. A deal added at Won or Lost with a close date outside this quarter isn't on the board, so a message says it's in Deals.
 8. **Loading:** skeleton columns while the board loads.
 
 **Done when:** the board's unit tests and `pipeline.spec.ts` pass, including keyboard moves.
@@ -847,3 +847,10 @@ Every item in `docs/spec.md`, with the phase that builds it and what proves it. 
 | P7 | Follow-up checkboxes on timelines tick at once and go back if the save fails | Waiting for the save made the box feel stuck |
 | P9 | Forms fill themselves only when their dialog opens (`lib/useResetOnOpen.ts`) | Found in the agent's pass: a refetch while an edit form was open reset what had been typed |
 | P9 | A record's page stops asking for the record once it's deleted, before it leaves for the list | Found in the agent's pass: React Router leaves a page in a transition, so the deleted record was fetched again and two 404s reached the console |
+| Review | `PATCH /api/deals/{id}` returns the deal with `effects`, like a move | So the deal form can show spec 2.4's Won and Lost message |
+| Review | The API answers only to the hosts in `ACCOUNTABLE_ALLOWED_HOSTS`, `localhost` and `127.0.0.1` by default | Stops a web page reaching the API through DNS rebinding |
+| Test | `npm test` runs all three test commands even if one fails, ends with a table of exit codes, and fails on a test left with `.only` | One run shows every failure, and a stray `.only` can't skip the rest unnoticed |
+| Test | The rail's Pipeline and Deals icons are `SquareKanban` and `Briefcase` | They match mockup 4 more closely than `Columns3` and `Handshake` |
+| Review | Log activity counts "When" as set by hand only when it's typed or picked in the field itself | The form's own "changed" flag compared with the starting time, so a time set back to it was replaced by the moment of saving |
+| Review | Editing an activity sends "When" only when it changed | The field holds minutes, so sending it back dropped the seconds and could move the activity below a stage change on timelines |
+| Review | A deal added with a column's "+" at Won or Lost with a close date outside this quarter gives a message that it's in Deals | Those columns show this quarter only, so the new card didn't appear and nothing said why |

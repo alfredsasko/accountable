@@ -18,7 +18,9 @@ type Props = {
   'aria-describedby'?: string
 }
 
-/** A select box. Radix doesn't allow an empty value, so callers use a word such as "none". */
+/** A select box. Radix doesn't allow an empty value on an option, so callers use a
+ *  word such as "none". An empty value on the box itself shows the placeholder, and
+ *  keeps the box controlled, so React doesn't warn when a value is chosen. */
 export default function Select({ id, value, onValueChange, options, groups, placeholder, disabled, invalid, ...aria }: Props) {
   const item = (option: Option) => (
     <Radix.Item key={option.value} value={option.value} className={styles.item}>
@@ -29,7 +31,7 @@ export default function Select({ id, value, onValueChange, options, groups, plac
     </Radix.Item>
   )
   return (
-    <Radix.Root value={value || undefined} onValueChange={onValueChange} disabled={disabled}>
+    <Radix.Root value={value} onValueChange={onValueChange} disabled={disabled}>
       <Radix.Trigger id={id} className={`input ${styles.trigger}`} aria-invalid={invalid || undefined} {...aria}>
         <Radix.Value placeholder={placeholder} />
         <Radix.Icon className={styles.icon}>

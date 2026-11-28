@@ -105,6 +105,12 @@ class Effects(Model):
     contact_now_customer: Ref | None = None
 
 
+class DealSaved(DealOut):
+    """A deal after an edit, with what its stage change did, if there was one."""
+
+    effects: Effects
+
+
 class MoveOut(Model):
     deal: DealOut
     effects: Effects

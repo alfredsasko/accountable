@@ -2,7 +2,7 @@ from fastapi import APIRouter, Response
 
 from app.core.db import Conn
 from app.deals import service
-from app.deals.schemas import Board, DealDeletePreview, DealIn, DealOut, DealPatch, MoveIn, MoveOut
+from app.deals.schemas import Board, DealDeletePreview, DealIn, DealOut, DealPatch, DealSaved, MoveIn, MoveOut
 
 router = APIRouter(tags=["deals"])
 
@@ -22,7 +22,7 @@ def create_deal(data: DealIn, conn: Conn):
     return service.create_deal(conn, data)
 
 
-@router.patch("/deals/{deal_id}", response_model=DealOut)
+@router.patch("/deals/{deal_id}", response_model=DealSaved)
 def update_deal(deal_id: int, data: DealPatch, conn: Conn):
     return service.update_deal(conn, deal_id, data)
 

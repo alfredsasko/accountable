@@ -46,7 +46,9 @@ export default function ActivityForm({ entry, open, onOpenChange }: { entry: Tim
         id: entry.id,
         type: values.type,
         description: values.description.trim(),
-        occurred_at: new Date(values.occurred_at).toISOString(),
+        // Sent only when changed: the field holds minutes, so sending it back
+        // unchanged would drop the seconds and could reorder the timeline.
+        ...(values.occurred_at !== initial(entry).occurred_at && { occurred_at: new Date(values.occurred_at).toISOString() }),
         follow_up_date: orNull(values.follow_up_date),
       },
       { onError: (error) => showSaveError(error, setError, FIELDS) },

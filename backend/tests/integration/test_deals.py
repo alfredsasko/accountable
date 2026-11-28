@@ -227,6 +227,22 @@ def test_patch_with_a_stage_sets_the_close_date_and_customer(api):
     assert api.patch(f"/deals/{other['id']}", {"stage": "lost", "close_date": "2026-11-18"})["close_date"] == "2026-11-18"
 
 
+def test_a_won_or_lost_deal_keeps_a_close_date(api):
+    won = api.deal("Signed", stage="won", close_date="2026-11-10")
+    body = api.patch(f"/deals/{won['id']}", {"close_date": None}, status=422)
+    assert body["errors"] == {"close_date": "A won or lost deal needs a close date."}
+    assert api.get(f"/deals/{won['id']}")["close_date"] == "2026-11-10"
+    # Moving to Won or Lost with no close date is refused too, and nothing changes.
+    open_deal = api.deal("Still open", stage="negotiation", close_date="2026-12-01")
+    for stage in ("won", "lost"):
+        api.patch(f"/deals/{open_deal['id']}", {"stage": stage, "close_date": None}, status=422)
+    after = api.get(f"/deals/{open_deal['id']}")
+    assert (after["stage"], after["close_date"]) == ("negotiation", "2026-12-01")
+    assert stage_changes(api, open_deal["id"]) == []
+    # An open deal can still have its close date cleared.
+    assert api.patch(f"/deals/{open_deal['id']}", {"close_date": None})["close_date"] is None
+
+
 def test_a_new_main_contact_sent_with_won_becomes_the_customer(api):
     old = api.contact("Old Contact")
     new = api.contact("New Contact")
@@ -234,6 +250,17 @@ def test_a_new_main_contact_sent_with_won_becomes_the_customer(api):
     api.patch(f"/deals/{deal['id']}", {"stage": "won", "main_contact_id": new["id"]})
     assert api.get(f"/contacts/{new['id']}")["status"] == "customer"
     assert api.get(f"/contacts/{old['id']}")["status"] == "lead"
+
+
+def test_an_edit_that_changes_the_stage_returns_its_effects(api):
+    contact = api.contact("Jane Park")
+    deal = api.deal("Acme renewal", stage="negotiation", main_contact_id=contact["id"])
+    saved = api.patch(f"/deals/{deal['id']}", {"stage": "won"})
+    assert saved["stage"] == "won"
+    assert saved["effects"] == {"close_date_set": True, "contact_now_customer": {"id": contact["id"], "name": "Jane Park"}}
+    # An edit with no stage change has no effects.
+    renamed = api.patch(f"/deals/{deal['id']}", {"name": "Acme renewal 2027"})
+    assert renamed["effects"] == {"close_date_set": False, "contact_now_customer": None}
 
 
 def test_won_and_lost_probabilities_are_fixed(api):
