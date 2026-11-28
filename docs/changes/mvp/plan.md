@@ -1,6 +1,6 @@
 # Plan: building the Accountable MVP
 
-This plan covers how to build the MVP and in what order. `docs/spec.md` says what to build, and `docs/mockups/4-chosen.html` shows how it looks. Read all three before starting.
+This plan covers how to build the MVP and in what order. It was written against the MVP spec as it was at commit 9489878. `docs/spec.md` now describes the product as built, and `docs/mockups/4-chosen.html` shows how it looks. The section numbers in this plan refer to the old spec, so read them against that commit (`git show 9489878:docs/spec.md`).
 
 Where this plan adds a detail the spec leaves open, such as an API field or a message's wording, section 2.1 settles it, and the build follows it. Section 1.6 sets out how the code is laid out. Section 5 maps every item in the spec to the phase that builds it and the test that proves it.
 
@@ -140,9 +140,9 @@ frontend/src/
 | File | Change |
 |---|---|
 | `docs/STATUS.md` | Updated at the end of each phase. At the end, it also covers the one-time setup and how to run, test and reset the app |
-| `docs/plan.md` | This file. Anything decided during the build that changes it gets written here |
+| `docs/changes/mvp/plan.md` | This file. Anything decided during the build that changes it gets written here |
 
-**Not changed by the build:** `README.md`, `docs/intent.md`, `docs/spec.md`, `docs/mockups/`, `course/` and `.gitignore`, which already ignores `*.db`, `node_modules/`, `test-results/` and `playwright-report/`. If the build finds a gap in the spec, it asks rather than edits the spec.
+**Not changed by the build:** `README.md`, `docs/changes/mvp/intent.md`, `docs/spec.md`, `docs/mockups/`, `course/` and `.gitignore`, which already ignores `*.db`, `node_modules/`, `test-results/` and `playwright-report/`. If the build finds a gap in the spec, it asks rather than edits the spec.
 
 ### 1.6 Layout rules
 
@@ -690,7 +690,7 @@ Every test runs at 2026-11-19 14:30 on fresh sample data, and fails on any conso
 
 ### 4.4 Success criteria covered
 
-The success criteria are in `docs/intent.md`, numbered 1 to 8.
+The success criteria are in `docs/changes/mvp/intent.md`, numbered 1 to 8.
 
 | # | Proved by |
 |---|---|
@@ -713,7 +713,7 @@ Passing tests are needed, but they aren't enough (success criterion 8):
 
 ## 5. Spec coverage
 
-Every item in `docs/spec.md`, with the phase that builds it and what proves it. At the end of each phase, every row for that phase should hold. The review at Deploy can check the build against this table.
+Every item in the MVP spec (at commit 9489878), with the phase that builds it and what proves it. At the end of each phase, every row for that phase should hold. The review at Deploy can check the build against this table.
 
 "P5" means Phase 5. "Screenshots" means the comparison with mockup 4 after each phase with screens, and at Test.
 

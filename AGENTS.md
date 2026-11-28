@@ -4,9 +4,15 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/intent.md`: what we're building
+- `docs/spec.md`: the whole product as it stands today. Read this first
+- `docs/changes/<branch name>/`: one folder per change, named after its branch, with:
+  - `intent.md`: what the change is for
+  - `plan.md`: how it's built, in phases
+
+  Only read the folder of the change you're working on. The others are history.
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
+- `docs/REVIEW.md`: the review policy
 
 ## Tests
 
@@ -18,4 +24,4 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 All three always run, so one run shows every failure. A table at the end gives each one's exit code. A test left with `.only` fails the run. Run `npm test` before you call a piece of work done.
 
-Update `docs/STATUS.md` when you finish a piece of work
+Update `docs/STATUS.md` when you finish a piece of work. When a change alters what the product does, update `docs/spec.md` to match.
