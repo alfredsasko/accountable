@@ -13,6 +13,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far
 - `docs/REVIEW.md`: the review policy
+- `docs/STANDARDS.md`: the coding standards for code written here
 
 ## Tests
 

@@ -10,6 +10,7 @@ Make a separate pass over every change for each of these:
 - **Security:** no secrets or personal data are exposed, and nobody can do what they shouldn't.
 - **Matches spec.md and the change's plan.md:** the change does what those documents say, with nothing missing and nothing extra.
 - **Spec coverage:** flag any code that spec.md doesn't describe, so the spec keeps describing the whole product.
+- **Standards:** the change follows the rules in `docs/STANDARDS.md`.
 
 ## Important
 
