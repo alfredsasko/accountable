@@ -1,0 +1,80 @@
+.shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.rail {
+  width: var(--rail-width);
+  flex: none;
+  background: var(--ink);
+}
+
+.railInner {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 18px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.mark {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-panel);
+  background: var(--sea-green);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  font: 700 19px var(--sans);
+  margin-bottom: 18px;
+  user-select: none;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 0 7px;
+  border-radius: var(--radius-panel);
+  color: var(--sea-mist);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.link:hover {
+  background: var(--rail-hover);
+  text-decoration: none;
+}
+
+.link.active {
+  background: var(--sea-green);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 20px 24px 24px;
+}
+
+.tooltip {
+  z-index: 70;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: var(--text-small);
+  padding: 6px 10px;
+  border-radius: var(--radius);
+}

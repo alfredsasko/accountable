@@ -4,7 +4,7 @@ This plan covers how to build the MVP and in what order. `docs/spec.md` says wha
 
 Where this plan adds a detail the spec leaves open, such as an API field or a message's wording, section 2.1 settles it, and the build follows it. Section 1.6 sets out how the code is laid out. Section 5 maps every item in the spec to the phase that builds it and the test that proves it.
 
-Written 2026-11-27. Not started.
+Written 2026-11-27. Built 2026-11-27 and 2026-11-28: all nine phases are done. Section 6 lists what changed during the build.
 
 ## 1. Files that change
 
@@ -825,3 +825,25 @@ Every item in `docs/spec.md`, with the phase that builds it and what proves it. 
 |---|---|---|
 | 4. Not in the MVP | Nothing built. Section 3 notes there's no stage filter on Deals | Review |
 | 5. Mockup 4 is the reference | P4, P6, P8; the Test stage | Screenshots |
+
+## 6. Changes made during the build
+
+| Phase | Change | Why |
+|---|---|---|
+| P1 | The dev group uses `httpx2` instead of `httpx` | Starlette's TestClient now warns that `httpx` is deprecated and asks for `httpx2` |
+| P1 | `app/core/` also has `errors.py` (the 404 and 422 exceptions, and Pydantic's errors as `{field: message}`) and `schemas.py` (shared types: times ending in `Z`, `{id, name}` links) | Every area uses them, and `main.py` turns them into answers |
+| P1 | `playwright.config.ts` waits for each server's log line (`wait`) instead of a `url` | Under WSL's mirrored networking, connecting to a closed `127.0.0.1` port hangs for about two minutes instead of failing. Playwright checks the URL before starting each server, so every run started four minutes late |
+| P1 | Vite's `/api` proxy gives up after 5 seconds (`proxyTimeout`) | The same hang would delay the no-server banner by two minutes |
+| P1 | One request at a time uses the database (`Depends(..., max_concurrency=1)`), and the transaction commits before the answer is sent (`scope="function"`) | SQLite has one writer. This rules out "database is locked" errors, and a refetch right after a save always sees the change |
+| P3 | Contacts per organization are 2 to 4 (15 organizations with 3, 5 with 4 and 5 with 2), not "3 or 4" | 75 contacts across 25 organizations can't all have 3 or 4 |
+| P3 | Events on today's date in the sample data happen no later than ten minutes before the current hour | So the end-to-end tests, which reset the data before each test, see the same data all through a run |
+| P3 | `POST /api/test/reset` and `npm run seed` share `refill()`, which deletes the rows and loads fresh data in one transaction, and starts ids from 1 again | The test reset goes through the same one-request-at-a-time connection as every other call |
+| P4 | `lib/meta.ts` holds `useMeta()`, for `GET /api/meta`, and `lib/mutations.ts` holds `useSave()`, which drops a deleted record's cached data, then refetches everything | Several features need today's date, and every save refetches the same way. `lib/` is where code shared by features goes |
+| P4 | The end-to-end web server runs Vite with `--mode e2e` instead of `npm run dev:web` | Vite 8 refuses to start a second dev server for the same project and mode, so `npm test` failed while `npm run dev` was running |
+| P5 | `components/` also has `Field` (label, required mark and error), `RecordHeader`, `Facts`, `NotFound` and `RecordPage.module.css` | UI shared by the three forms and the three record pages |
+| P5 | `DataTable` renders the page's header row too: the title, the count chip, the search box and the actions | The count and the search belong to the table, and spec 2.3 puts them in the header row |
+| P5 | A column sorts ascending on its first click, numbers included | TanStack sorts numbers largest-first by default; one rule for every column is easier to follow |
+| P6 | On a card, Space picks it up and drops it, the arrows move it, Escape puts it back, and Enter opens the deal | Enter would otherwise also start a drag, leaving no key to open the deal |
+| P7 | Follow-up checkboxes on timelines tick at once and go back if the save fails | Waiting for the save made the box feel stuck |
+| P9 | Forms fill themselves only when their dialog opens (`lib/useResetOnOpen.ts`) | Found in the agent's pass: a refetch while an edit form was open reset what had been typed |
+| P9 | A record's page stops asking for the record once it's deleted, before it leaves for the list | Found in the agent's pass: React Router leaves a page in a transition, so the deleted record was fetched again and two 404s reached the console |

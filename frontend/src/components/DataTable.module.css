@@ -1,0 +1,107 @@
+.panel {
+  padding: 8px 12px 12px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* The heading row stays in view while the page scrolls. */
+.table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--panel);
+  text-align: left;
+  padding: 10px 12px 8px;
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 9px 12px;
+  vertical-align: middle;
+}
+
+/* Rows: a faint alternate tint and a hover tint, never dividers. */
+.row {
+  cursor: pointer;
+}
+
+.row:nth-child(even) td {
+  background: var(--tint);
+}
+
+.row:hover td {
+  background: var(--hover);
+}
+
+.row td:first-child,
+.skeletonRow td:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+}
+
+.row td:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.skeletonRow td {
+  height: 40px;
+}
+
+.numeric {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table thead th.numeric {
+  text-align: right;
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+
+.sort:hover {
+  color: var(--ink);
+}
+
+th[aria-sort='ascending'] .sort,
+th[aria-sort='descending'] .sort {
+  color: var(--ink);
+}
+
+.name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.name:hover {
+  color: var(--sea-green-text);
+  text-decoration: none;
+}
+
+.actionsHead {
+  width: 76px;
+}
+
+.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.actions :global(.icon-btn) {
+  width: 28px;
+  height: 28px;
+}

@@ -1,0 +1,33 @@
+import type { Ref } from '@/lib/api'
+import type { StageKey } from '@/features/deals/stages'
+
+export type Deal = {
+  id: number
+  name: string
+  organization: Ref | null
+  main_contact: Ref | null
+  stage: StageKey
+  value: number
+  probability: number
+  close_date: string | null
+  position: number
+  expected_revenue: number
+  days_late: number | null
+  set_by_hand: boolean
+  created_at: string
+  updated_at: string
+}
+
+export type DealInput = {
+  name: string
+  organization_id: number
+  main_contact_id: number | null
+  stage: StageKey
+  value: number
+  probability: number
+  close_date: string | null
+}
+
+export type Effects = { close_date_set: boolean; contact_now_customer: Ref | null }
+export type MoveResult = { deal: Deal; effects: Effects }
+export type DealDeletePreview = { activities: number; stage_changes: number }

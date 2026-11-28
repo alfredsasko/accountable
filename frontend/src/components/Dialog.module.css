@@ -1,0 +1,46 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  z-index: 50;
+}
+
+.content {
+  position: fixed;
+  z-index: 51;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  background: var(--panel);
+  border-radius: var(--radius-panel);
+  padding: var(--s5);
+  box-shadow: var(--shadow-lift);
+}
+
+.title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 40px var(--s4) 0;
+}
+
+.close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+}
+
+.description {
+  margin: calc(-1 * var(--s2)) 0 var(--s4);
+  color: var(--ink);
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s2);
+  margin-top: var(--s5);
+}

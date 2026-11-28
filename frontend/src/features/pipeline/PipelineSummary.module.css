@@ -1,0 +1,67 @@
+.strip {
+  display: grid;
+  grid-template-columns: auto auto auto 1fr;
+  gap: 28px;
+  align-items: center;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.label {
+  color: var(--ink-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.figure {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.split {
+  min-width: 0;
+}
+
+.thin {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+
+.thin div {
+  border-radius: 999px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.legend :global(.num) {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.showing {
+  margin: -4px 0 12px;
+  color: var(--ink-muted);
+  font-size: 13px;
+}

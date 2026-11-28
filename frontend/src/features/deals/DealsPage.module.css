@@ -1,0 +1,17 @@
+.hand {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--marigold-text);
+  font-weight: 600;
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.close > span:first-child {
+  font-family: var(--sans);
+}

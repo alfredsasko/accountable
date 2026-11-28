@@ -1,0 +1,44 @@
+.funnel {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 140px 1fr 200px;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 0;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.name small,
+.figs small {
+  display: block;
+  color: var(--ink-muted);
+  font-weight: 400;
+  font-size: var(--text-small);
+}
+
+.track {
+  display: flex;
+  justify-content: center;
+}
+
+.bar {
+  height: 34px;
+  border-radius: 6px;
+  min-width: 2px;
+}
+
+.figs {
+  text-align: right;
+}
+
+.figs > :global(.num) {
+  font-weight: 600;
+}

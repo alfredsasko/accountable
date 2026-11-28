@@ -1,0 +1,29 @@
+[project]
+name = "accountable"
+version = "0.1.0"
+description = "Accountable: a sales CRM for one person, running locally."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.0",
+    "pydantic-settings>=2.16.3",
+    "sqlalchemy>=2.1.9",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.16.2",
+    "pytest>=9.2.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = "backend"
+module-name = "app"
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+addopts = ["--import-mode=importlib"]

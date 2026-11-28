@@ -1,0 +1,67 @@
+/* Every color, stage tint, space and type size in one place (spec 2.1). */
+:root {
+  /* Surfaces and ink */
+  --page: #f0f4f5;
+  --panel: #ffffff;
+  --ink: #073b4c;
+  --ink-muted: #4f6d77;
+  --sea-mist: #cdd8db;
+
+  /* Brand colors, and darker shades for small text */
+  --sea-green: #06d6a0;
+  --sea-green-text: #05775a;
+  --marigold: #ffc145;
+  --marigold-text: #8a5d00;
+  --coral: #f78c6b;
+  --coral-text: #b44a2a;
+  --cerulean: #118ab2;
+  --cerulean-text: #0b6e8f;
+  --raspberry: #ef476f;
+  --raspberry-text: #c42850;
+
+  /* Quiet fills */
+  --grid: #e3eaec;
+  --tint: #f6f9f9;
+  --hover: #eef3f4;
+  --seg: #e4ebed;
+  --box: #a9bbc0;
+  --sea-green-tint: rgba(6, 214, 160, 0.16);
+  --raspberry-tint: rgba(239, 71, 111, 0.12);
+  --rail-hover: rgba(205, 216, 219, 0.08);
+  --shadow-lift: 0 10px 24px rgba(7, 59, 76, 0.18), 0 2px 6px rgba(7, 59, 76, 0.1);
+  --scrim: rgba(7, 59, 76, 0.32);
+
+  /* Stage tints for the pipeline columns (spec 2.3) */
+  --tint-new: rgba(6, 214, 160, 0.13);
+  --tint-qualified: rgba(255, 193, 69, 0.17);
+  --tint-proposal: rgba(247, 140, 107, 0.15);
+  --tint-negotiation: rgba(17, 138, 178, 0.12);
+  --tint-won: rgba(7, 59, 76, 0.08);
+  --tint-lost: rgba(7, 59, 76, 0.05);
+
+  /* Fonts */
+  --sans: 'Instrument Sans', system-ui, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Spacing: 4/8/12/16/24/32 */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+
+  /* Type sizes */
+  --text-title: 22px;
+  --text-panel: 16px;
+  --text-body: 14px;
+  --text-board: 13px;
+  --text-small: 12px;
+  --text-figure: 30px;
+
+  /* Shapes */
+  --radius-panel: 12px;
+  --radius: 8px;
+  --rail-width: 84px;
+}

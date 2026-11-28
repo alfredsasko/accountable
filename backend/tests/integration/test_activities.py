@@ -1,0 +1,128 @@
+def test_create_update_and_delete(api):
+    contact = api.contact("Jane Park")
+    activity = api.activity(
+        "Talked through rollout dates",
+        type="call",
+        contact_id=contact["id"],
+        occurred_at="2026-11-19T11:42:00Z",
+        follow_up_date="2026-11-24",
+    )
+    assert activity["type"] == "call"
+    assert activity["occurred_at"] == "2026-11-19T11:42:00Z"
+    assert activity["contact"] == {"id": contact["id"], "name": "Jane Park"}
+    assert activity["deal"] is None
+    assert activity["follow_up_done"] is False
+
+    updated = api.patch(f"/activities/{activity['id']}", {"description": "Rollout dates agreed", "type": "email"})
+    assert (updated["description"], updated["type"]) == ("Rollout dates agreed", "email")
+    assert updated["follow_up_date"] == "2026-11-24"
+
+    api.delete(f"/activities/{activity['id']}")
+    assert api.get(f"/contacts/{contact['id']}/timeline") == []
+
+
+def test_type_starts_as_note_and_when_starts_as_now(api, at):
+    contact = api.contact()
+    activity = api.activity("A note", contact_id=contact["id"])
+    assert activity["type"] == "note"
+    assert activity["occurred_at"] == at()
+
+
+def test_it_needs_a_description_and_one_contact_or_deal(api):
+    contact = api.contact()
+    deal = api.deal()
+    assert api.post("/activities", {"contact_id": contact["id"]}, status=422)["errors"] == {
+        "description": "Description is required."
+    }
+    assert "related" in api.post("/activities", {"description": "x"}, status=422)["errors"]
+    both = {"description": "x", "contact_id": contact["id"], "deal_id": deal["id"]}
+    assert "related" in api.post("/activities", both, status=422)["errors"]
+    assert api.post("/activities", {"description": "x", "deal_id": 999}, status=422)["errors"] == {
+        "deal_id": "That deal doesn't exist."
+    }
+
+
+def test_done_needs_a_follow_up_date_and_can_be_undone(api):
+    contact = api.contact()
+    message = {"follow_up_done": "Add a follow-up date before marking it done."}
+    assert api.post("/activities", {"description": "x", "contact_id": contact["id"], "follow_up_done": True},
+                    status=422)["errors"] == message
+
+    plain = api.activity("No follow-up", contact_id=contact["id"])
+    assert api.patch(f"/activities/{plain['id']}", {"follow_up_done": True}, status=422)["errors"] == message
+
+    task = api.activity("Send the quote", contact_id=contact["id"], follow_up_date="2026-11-20")
+    assert api.patch(f"/activities/{task['id']}", {"follow_up_done": True})["follow_up_done"] is True
+    assert api.patch(f"/activities/{task['id']}", {"follow_up_done": False})["follow_up_done"] is False
+    # Taking the date away also takes "done" away.
+    api.patch(f"/activities/{task['id']}", {"follow_up_done": True})
+    cleared = api.patch(f"/activities/{task['id']}", {"follow_up_date": None})
+    assert (cleared["follow_up_date"], cleared["follow_up_done"]) == (None, False)
+
+
+def test_a_deals_timeline_merges_activities_and_stage_changes_newest_first(api, at):
+    deal = api.deal("Acme renewal")
+    api.activity("First call", deal_id=deal["id"], occurred_at=at(days=-9))
+    api.move(deal["id"], "qualified")  # recorded at now
+    api.activity("Later note", deal_id=deal["id"], occurred_at=at(hours=1))
+    api.activity("Earlier note", deal_id=deal["id"], occurred_at=at(days=-4))
+
+    timeline = api.get(f"/deals/{deal['id']}/timeline")
+    assert [(e["kind"], e.get("description") or e["to_stage"]) for e in timeline] == [
+        ("activity", "Later note"),
+        ("stage_change", "qualified"),
+        ("activity", "Earlier note"),
+        ("activity", "First call"),
+    ]
+    change = timeline[1]
+    assert (change["from_stage"], change["to_stage"], change["at"]) == ("new", "qualified", at())
+    assert all(e["deal"] == {"id": deal["id"], "name": "Acme renewal"} for e in timeline)
+
+
+def test_a_contacts_timeline_includes_their_deals_entries_labeled_with_the_deal(api):
+    jane = api.contact("Jane Park")
+    deal = api.deal("Acme renewal", main_contact_id=jane["id"])
+    api.activity("Own note", contact_id=jane["id"], occurred_at="2026-11-01T09:00:00Z")
+    api.activity("Deal call", deal_id=deal["id"], occurred_at="2026-11-02T09:00:00Z")
+    api.move(deal["id"], "proposal")
+
+    timeline = api.get(f"/contacts/{jane['id']}/timeline")
+    assert [e["kind"] for e in timeline] == ["stage_change", "activity", "activity"]
+    assert timeline[0]["deal"] == {"id": deal["id"], "name": "Acme renewal"}
+    assert timeline[1]["description"] == "Deal call"
+    assert timeline[1]["deal"] == {"id": deal["id"], "name": "Acme renewal"}
+    assert timeline[2]["description"] == "Own note"
+    assert timeline[2]["deal"] is None
+
+
+def test_a_contacts_own_activities_show_only_on_the_contact(api):
+    jane = api.contact("Jane Park")
+    deal = api.deal("Acme renewal", main_contact_id=jane["id"])
+    api.activity("Own note", contact_id=jane["id"])
+    assert api.get(f"/deals/{deal['id']}/timeline") == []
+    other = api.contact("John Doe")
+    assert api.get(f"/contacts/{other['id']}/timeline") == []
+
+
+def test_changing_a_deals_main_contact_moves_its_history(api):
+    jane = api.contact("Jane Park")
+    john = api.contact("John Doe")
+    deal = api.deal("Acme renewal", main_contact_id=jane["id"])
+    api.activity("Deal call", deal_id=deal["id"])
+    api.move(deal["id"], "qualified")
+    api.activity("Jane's own note", contact_id=jane["id"])
+    assert len(api.get(f"/contacts/{jane['id']}/timeline")) == 3
+
+    api.patch(f"/deals/{deal['id']}", {"main_contact_id": john["id"]})
+    jane_timeline = api.get(f"/contacts/{jane['id']}/timeline")
+    assert [e["description"] for e in jane_timeline] == ["Jane's own note"]
+    john_timeline = api.get(f"/contacts/{john['id']}/timeline")
+    assert sorted(e["kind"] for e in john_timeline) == ["activity", "stage_change"]
+
+
+def test_ties_are_ordered_by_id(api):
+    deal = api.deal("Acme renewal")
+    ids = [api.activity(f"Note {i}", deal_id=deal["id"], occurred_at="2026-11-18T10:00:00Z")["id"] for i in range(3)]
+    for _ in range(3):
+        timeline = api.get(f"/deals/{deal['id']}/timeline")
+        assert [e["id"] for e in timeline] == list(reversed(ids))

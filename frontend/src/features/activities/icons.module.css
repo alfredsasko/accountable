@@ -1,0 +1,15 @@
+.icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--page);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.stage {
+  background: var(--sea-green-tint);
+  color: var(--sea-green-text);
+}

@@ -1,0 +1,33 @@
+.box form {
+  display: grid;
+  gap: 10px;
+}
+
+.box form > :first-child {
+  justify-self: start;
+}
+
+.description {
+  min-height: 64px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.error {
+  color: var(--raspberry-text);
+  font-size: var(--text-small);
+  font-weight: 500;
+}

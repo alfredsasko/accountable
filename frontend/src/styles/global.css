@@ -1,0 +1,220 @@
+/* Base styles: fonts, sizes, shapes, the focus ring and shared controls. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: var(--text-body) / 1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--sea-green-text);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sea-green);
+  outline-offset: 2px;
+}
+
+/* Money, dates, percentages and counts */
+.num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Buttons: 8px corners */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.btn-primary {
+  background: var(--sea-green);
+  color: var(--ink);
+}
+
+.btn-primary:not(:disabled):hover {
+  background: #05c793;
+}
+
+.btn-quiet {
+  background: var(--page);
+}
+
+.btn-quiet:not(:disabled):hover {
+  background: var(--grid);
+}
+
+.btn-danger {
+  background: var(--raspberry-text);
+  color: #ffffff;
+}
+
+.btn-danger:not(:disabled):hover {
+  background: #a91f42;
+}
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+.icon-btn:hover {
+  background: var(--grid);
+  color: var(--ink);
+}
+
+/* Inputs: filled page grey, no border, a 2px Sea Green ring when focused */
+.input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--page);
+  color: var(--ink);
+  outline: none;
+}
+
+textarea.input {
+  height: auto;
+  min-height: 84px;
+  padding: 8px 12px;
+  resize: vertical;
+}
+
+.input:focus,
+.input:focus-visible {
+  box-shadow: 0 0 0 2px var(--sea-green);
+  outline: none;
+}
+
+.input:disabled {
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+.input[aria-invalid='true'] {
+  box-shadow: 0 0 0 2px var(--raspberry);
+}
+
+/* A search box on a white chip, as in the page headers */
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 240px;
+}
+
+.search svg {
+  position: absolute;
+  left: 10px;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+
+.search .input {
+  height: 34px;
+  padding-left: 34px;
+  background: var(--panel);
+}
+
+/* A checkbox for follow-ups */
+.check {
+  appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  border: 1.5px solid var(--box);
+  border-radius: 5px;
+  background: var(--panel);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.check:checked {
+  background: var(--sea-green);
+  border-color: var(--sea-green);
+}
+
+.check:checked::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border: 2px solid var(--ink);
+  border-top: 0;
+  border-right: 0;
+  transform: translateY(-1px) rotate(-45deg);
+}

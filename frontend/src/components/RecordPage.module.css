@@ -1,0 +1,101 @@
+/* Shared by the deal, contact and organization pages */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: start;
+}
+
+.stack {
+  display: grid;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.stageBar {
+  padding: 12px;
+  margin-bottom: var(--s5);
+}
+
+.skeletonGap {
+  margin-bottom: var(--s5);
+}
+
+.hand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--marigold-text);
+  font-weight: 600;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s4);
+  margin-bottom: var(--s5);
+}
+
+.tileLabel {
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.tileValue {
+  font: 500 var(--text-figure) / 1.2 var(--mono);
+  margin-top: 6px;
+  letter-spacing: -0.02em;
+}
+
+.tileNote {
+  color: var(--ink-muted);
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 8px;
+  border-radius: var(--radius);
+}
+
+.item:nth-child(even) {
+  background: var(--tint);
+}
+
+.itemName {
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.itemSub {
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.itemFigure {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.empty {
+  color: var(--ink-muted);
+  padding: 8px;
+}
