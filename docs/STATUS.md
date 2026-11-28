@@ -38,6 +38,14 @@
   - **Open, merge:** `main` has moved on. Merging it conflicts in `.claude/settings.json`, `.mcp.json` and `AGENTS.md`, `.claude/skills/brand` is a file on one side and a folder on the other, and `docs/BRAND.md` was moved to different places on each side. These need resolving by hand. No app code conflicts.
 - **Next:** resolve the merge with `main`, then the user's own pass in Chrome and sign-off (success criterion 8).
 
+## Ideas for later
+
+- **Dashboard:** remove the "Good afternoon" message, it adds no value and pushes the insights below the fold.
+- **Dashboard:** show forecast values in every chart, filled up to today in each series and clearly marked as predictions, for both Revenue won (line) and Deals won (bars), for every period filter.
+- **Pipeline:** show the deal's contact on each deal tile.
+- **Pipeline:** make the tile's links point to the right page: organization name opens the organization, contact name opens the contact, anywhere else opens the deal.
+- **Contacts:** show each contact's open deals count and open deal value.
+
 ## How to run it
 
 **One-time setup:** install Node.js (24 or later) and [uv](https://docs.astral.sh/uv/), then run `npm install` in this folder. uv installs Python 3.12 and the backend's packages by itself the first time.
