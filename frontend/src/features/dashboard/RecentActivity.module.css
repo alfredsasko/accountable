@@ -1,3 +1,8 @@
+/* The list starts right under the heading, as in mockup 4 */
+.panel > :global(div):first-child {
+  margin-bottom: 0;
+}
+
 .list {
   list-style: none;
   margin: 0;

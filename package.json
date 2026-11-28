@@ -9,10 +9,10 @@
     "dev:api": "uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir backend",
     "dev:web": "npm run dev --workspace frontend",
     "seed": "uv run python -m app.seed",
-    "test": "npm run test:backend && npm run test:frontend && npm run test:e2e",
+    "test": "concurrently --max-processes 1 --names backend,frontend,e2e --timings \"npm:test:backend\" \"npm:test:frontend\" \"npm:test:e2e\"",
     "test:backend": "uv run pytest",
     "test:frontend": "npm run test --workspace frontend",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test --forbid-only"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

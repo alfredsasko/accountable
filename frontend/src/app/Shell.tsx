@@ -1,6 +1,6 @@
 import { Link, Outlet, useMatch } from 'react-router'
 import { Tooltip } from 'radix-ui'
-import { Building2, Columns3, Handshake, LayoutDashboard, Users, type LucideIcon } from 'lucide-react'
+import { Briefcase, Building2, LayoutDashboard, SquareKanban, Users, type LucideIcon } from 'lucide-react'
 import NoServerBanner from '@/app/NoServerBanner'
 import styles from './Shell.module.css'
 
@@ -9,8 +9,8 @@ type NavItem = { to: string; label: string; icon: LucideIcon; fullName?: string 
 // In order of daily use (spec 2.2)
 const NAV: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/pipeline', label: 'Pipeline', icon: Columns3 },
-  { to: '/deals', label: 'Deals', icon: Handshake },
+  { to: '/pipeline', label: 'Pipeline', icon: SquareKanban },
+  { to: '/deals', label: 'Deals', icon: Briefcase },
   { to: '/contacts', label: 'Contacts', icon: Users },
   { to: '/organizations', label: 'Orgs', icon: Building2, fullName: 'Organizations' },
 ]
@@ -26,7 +26,7 @@ function NavItemLink({ item }: { item: NavItem }) {
       aria-current={active ? 'page' : undefined}
       aria-label={item.fullName}
     >
-      <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
+      <Icon size={20} strokeWidth={2} aria-hidden="true" />
       <span>{item.label}</span>
     </Link>
   )

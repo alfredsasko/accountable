@@ -9,7 +9,7 @@ import styles from './RecentActivity.module.css'
 /** The 10 latest activities and stage changes, newest first. */
 export default function RecentActivity({ entries }: { entries: TimelineEntry[] }) {
   return (
-    <Panel title="Recent activity">
+    <Panel title="Recent activity" className={styles.panel}>
       <ol className={styles.list} aria-label="Recent activity">
         {entries.map((entry) => {
           const isActivity = entry.kind === 'activity'

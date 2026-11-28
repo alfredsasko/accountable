@@ -77,7 +77,8 @@ export default function WonCharts({ data }: Props) {
           <ResponsiveContainer width="100%" height={230}>
             <AreaChart data={data.buckets} margin={{ top: 28, right: 16, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--grid)" />
-              <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} interval={0} tickMargin={8} />
+              {/* A band scale puts each point in the middle of its week, lined up with the bars below */}
+              <XAxis dataKey="label" scale="band" tick={AXIS} tickLine={false} axisLine={false} interval={0} tickMargin={8} />
               <YAxis tickFormatter={moneyShort} tick={AXIS} tickLine={false} axisLine={false} width={56} tickCount={4} />
               <Tooltip content={<ChartTip today={data.today} show="revenue" />} cursor={{ stroke: 'var(--box)', strokeWidth: 1 }} />
               <Area
