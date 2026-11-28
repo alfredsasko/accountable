@@ -1,17 +1,16 @@
 """Types shared by every area's schemas."""
 
-from datetime import date, datetime, timezone
-from typing import Annotated
-
 import re
+from datetime import UTC, date, datetime
+from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, PlainSerializer
 
 
 def _utc_text(moment: datetime) -> str:
     if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
-    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        moment = moment.replace(tzinfo=UTC)
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 # A time in UTC, written as ISO 8601 ending in Z.
@@ -47,16 +46,6 @@ class Meta(Model):
 EMAIL_PATTERN = r"^[^\s@]+@[^\s@]+\.[^\s@]+$"
 
 
-def _required(label: str):
-    def check(value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError(f"{label} is required.")
-        return value
-
-    return check
-
-
 def _optional(value: str | None) -> str | None:
     if value is None:
         return None
@@ -71,7 +60,7 @@ def _email(value: str | None) -> str | None:
     return value
 
 
-def not_null(message: str):
+def not_null(message: str) -> BeforeValidator:
     """Refuses an explicit null. A PATCH field left out keeps its value."""
 
     def check(value):
@@ -82,14 +71,16 @@ def not_null(message: str):
     return BeforeValidator(check)
 
 
-def required_text(label: str):
-    """Text that must not be empty once trimmed."""
-    return Annotated[str, AfterValidator(_required(label))]
+def required_text(label: str) -> AfterValidator:
+    """Text that must not be empty once trimmed. For PATCH, pair it with not_null()."""
 
+    def check(value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError(f"{label} is required.")
+        return value
 
-def patch_required_text(label: str):
-    """For PATCH: may be left out, but not sent as null or empty."""
-    return Annotated[str | None, not_null(f"{label} is required."), AfterValidator(_required(label))]
+    return AfterValidator(check)
 
 
 # Text that's trimmed, with an empty value stored as None.

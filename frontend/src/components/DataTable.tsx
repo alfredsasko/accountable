@@ -61,14 +61,36 @@ function compare(a: SortKey, b: SortKey): number {
 
 /** Search, sort and count over one page of rows, with edit and delete on each. */
 export default function DataTable<T extends RowData>(props: Props<T>) {
-  const { title, noun, rows, columns, initialSort, rowKey, rowName, rowHref, onEdit, onDelete, filter, toolbar, actions } = props
+  const {
+    title,
+    noun,
+    rows,
+    columns,
+    initialSort,
+    rowKey,
+    rowName,
+    rowHref,
+    onEdit,
+    onDelete,
+    filter,
+    toolbar,
+    actions,
+  } = props
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const navigate = useNavigate()
   const [sorting, setSorting] = useState<SortingState>([{ id: initialSort.id, desc: initialSort.desc ?? false }])
 
   const shown = useMemo(
-    () => (rows ?? []).filter((row) => (!filter || filter(row)) && matches(query, columns.map((c) => c.text(row)))),
+    () =>
+      (rows ?? []).filter(
+        (row) =>
+          (!filter || filter(row)) &&
+          matches(
+            query,
+            columns.map((c) => c.text(row)),
+          ),
+      ),
     [rows, filter, query, columns],
   )
 
@@ -110,7 +132,12 @@ export default function DataTable<T extends RowData>(props: Props<T>) {
 
   const total = rows?.length ?? 0
   const filtered = shown.length !== total
-  const countLabel = rows === undefined ? undefined : filtered ? `${shown.length} of ${total} ${noun.many}` : `${total} ${total === 1 ? noun.one : noun.many}`
+  const countLabel =
+    rows === undefined
+      ? undefined
+      : filtered
+        ? `${shown.length} of ${total} ${noun.many}`
+        : `${total} ${total === 1 ? noun.one : noun.many}`
   const byId = new Map(columns.map((c) => [c.id, c]))
 
   const openRow = (event: MouseEvent, row: T) => {
@@ -171,7 +198,11 @@ export default function DataTable<T extends RowData>(props: Props<T>) {
                 <tr key={i} className={styles.skeletonRow} aria-hidden="true">
                   {columns.map((column) => (
                     <td key={column.id}>
-                      <Skeleton height={12} width={column.numeric ? '60%' : '75%'} style={column.numeric ? { marginLeft: 'auto' } : undefined} />
+                      <Skeleton
+                        height={12}
+                        width={column.numeric ? '60%' : '75%'}
+                        style={column.numeric ? { marginLeft: 'auto' } : undefined}
+                      />
                     </td>
                   ))}
                   <td />
@@ -196,10 +227,20 @@ export default function DataTable<T extends RowData>(props: Props<T>) {
                     </td>
                   ))}
                   <td className={styles.actions}>
-                    <button type="button" className="icon-btn" aria-label={`Edit ${name}`} onClick={() => onEdit(original)}>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Edit ${name}`}
+                      onClick={() => onEdit(original)}
+                    >
                       <Pencil size={15} aria-hidden="true" />
                     </button>
-                    <button type="button" className="icon-btn" aria-label={`Delete ${name}`} onClick={() => onDelete(original)}>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      aria-label={`Delete ${name}`}
+                      onClick={() => onDelete(original)}
+                    >
                       <Trash2 size={15} aria-hidden="true" />
                     </button>
                   </td>
@@ -210,7 +251,11 @@ export default function DataTable<T extends RowData>(props: Props<T>) {
         </table>
         {rows !== undefined && shown.length === 0 && (
           <EmptyState compact>
-            {total === 0 ? `No ${noun.many} yet.` : query.trim() ? `No ${noun.many} match '${query.trim()}'.` : `No ${noun.many} match this filter.`}
+            {total === 0
+              ? `No ${noun.many} yet.`
+              : query.trim()
+                ? `No ${noun.many} match '${query.trim()}'.`
+                : `No ${noun.many} match this filter.`}
           </EmptyState>
         )}
       </Panel>

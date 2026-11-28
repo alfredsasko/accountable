@@ -17,12 +17,60 @@ export type Stage = {
 }
 
 export const STAGES: Stage[] = [
-  { key: 'new', name: 'New', probability: 10, fill: 'var(--sea-green)', pill: 'var(--sea-green)', pillText: 'var(--ink)', tint: 'var(--tint-new)' },
-  { key: 'qualified', name: 'Qualified', probability: 25, fill: 'var(--marigold)', pill: 'var(--marigold)', pillText: 'var(--ink)', tint: 'var(--tint-qualified)' },
-  { key: 'proposal', name: 'Proposal', probability: 50, fill: 'var(--coral)', pill: 'var(--coral)', pillText: 'var(--ink)', tint: 'var(--tint-proposal)' },
-  { key: 'negotiation', name: 'Negotiation', probability: 75, fill: 'var(--cerulean)', pill: 'var(--cerulean-text)', pillText: '#ffffff', tint: 'var(--tint-negotiation)' },
-  { key: 'won', name: 'Won', probability: 100, fill: 'var(--ink)', pill: 'var(--ink)', pillText: '#ffffff', tint: 'var(--tint-won)' },
-  { key: 'lost', name: 'Lost', probability: 0, fill: 'var(--sea-mist)', pill: 'var(--sea-mist)', pillText: 'var(--ink)', tint: 'var(--tint-lost)' },
+  {
+    key: 'new',
+    name: 'New',
+    probability: 10,
+    fill: 'var(--sea-green)',
+    pill: 'var(--sea-green)',
+    pillText: 'var(--ink)',
+    tint: 'var(--tint-new)',
+  },
+  {
+    key: 'qualified',
+    name: 'Qualified',
+    probability: 25,
+    fill: 'var(--marigold)',
+    pill: 'var(--marigold)',
+    pillText: 'var(--ink)',
+    tint: 'var(--tint-qualified)',
+  },
+  {
+    key: 'proposal',
+    name: 'Proposal',
+    probability: 50,
+    fill: 'var(--coral)',
+    pill: 'var(--coral)',
+    pillText: 'var(--ink)',
+    tint: 'var(--tint-proposal)',
+  },
+  {
+    key: 'negotiation',
+    name: 'Negotiation',
+    probability: 75,
+    fill: 'var(--cerulean)',
+    pill: 'var(--cerulean-text)',
+    pillText: '#ffffff',
+    tint: 'var(--tint-negotiation)',
+  },
+  {
+    key: 'won',
+    name: 'Won',
+    probability: 100,
+    fill: 'var(--ink)',
+    pill: 'var(--ink)',
+    pillText: '#ffffff',
+    tint: 'var(--tint-won)',
+  },
+  {
+    key: 'lost',
+    name: 'Lost',
+    probability: 0,
+    fill: 'var(--sea-mist)',
+    pill: 'var(--sea-mist)',
+    pillText: 'var(--ink)',
+    tint: 'var(--tint-lost)',
+  },
 ]
 
 export const OPEN_STAGES: StageKey[] = ['new', 'qualified', 'proposal', 'negotiation']

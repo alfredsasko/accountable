@@ -1,7 +1,7 @@
 """Apps for the integration tests, each with its own temporary database
 and a clock fixed at 2026-11-19 14:30 local time."""
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,13 +17,13 @@ TODAY = date(2026, 11, 19)
 
 def z(moment: datetime) -> str:
     """A time as the API writes it: UTC, ending in Z."""
-    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 @pytest.fixture
 def at():
     """Times relative to the fixed now, as the API writes them: at(hours=-2)."""
-    now = NOW.astimezone(timezone.utc)
+    now = NOW.astimezone(UTC)
     return lambda **delta: z(now + timedelta(**delta))
 
 

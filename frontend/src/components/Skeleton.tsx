@@ -1,7 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react'
 import styles from './Skeleton.module.css'
 
-type Props = { width?: CSSProperties['width']; height?: CSSProperties['height']; className?: string; style?: CSSProperties }
+type Props = {
+  width?: CSSProperties['width']
+  height?: CSSProperties['height']
+  className?: string
+  style?: CSSProperties
+}
 
 /** A pale block in the shape of what's loading. */
 export default function Skeleton({ width = '100%', height = 16, className, style }: Props) {

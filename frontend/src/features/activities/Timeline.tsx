@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { DropdownMenu } from 'radix-ui'
 import { Ellipsis } from 'lucide-react'
@@ -23,8 +23,14 @@ type Props = {
 function FollowUp({ entry }: { entry: TimelineEntry }) {
   const update = useUpdateActivity()
   // Ticks at once, and goes back if the save fails.
-  const [done, setDone] = useState(!!entry.follow_up_done)
-  useEffect(() => setDone(!!entry.follow_up_done), [entry.follow_up_done])
+  const saved = !!entry.follow_up_done
+  const [done, setDone] = useState(saved)
+  // A refetch that brings a new saved value replaces the ticked one.
+  const [lastSaved, setLastSaved] = useState(saved)
+  if (saved !== lastSaved) {
+    setLastSaved(saved)
+    setDone(saved)
+  }
   return (
     <label className={`${styles.followUp} ${done ? styles.done : ''}`}>
       <input
@@ -52,14 +58,26 @@ function FollowUp({ entry }: { entry: TimelineEntry }) {
   )
 }
 
-function Entry({ entry, showDeal, onEdit, onDelete }: { entry: TimelineEntry; showDeal: boolean; onEdit: () => void; onDelete: () => void }) {
+function Entry({
+  entry,
+  showDeal,
+  onEdit,
+  onDelete,
+}: {
+  entry: TimelineEntry
+  showDeal: boolean
+  onEdit: () => void
+  onDelete: () => void
+}) {
   const isActivity = entry.kind === 'activity'
   return (
     <li className={styles.entry} data-kind={entry.kind}>
       <EntryIcon type={isActivity ? entry.type : null} />
       <div className={styles.body}>
         <p className={styles.text}>
-          {isActivity ? entry.description : `Moved from ${stageName(entry.from_stage!)} to ${stageName(entry.to_stage!)}`}
+          {isActivity
+            ? entry.description
+            : `Moved from ${stageName(entry.from_stage!)} to ${stageName(entry.to_stage!)}`}
         </p>
         <p className={styles.meta}>
           <span className="num">{formatDateTime(entry.at)}</span>
@@ -133,7 +151,12 @@ export default function Timeline({ entries, showDeal = false }: Props) {
         ))}
       </ol>
       {editing && <ActivityForm entry={editing} open onOpenChange={(open) => !open && setEditing(null)} />}
-      <Dialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)} title="Delete activity" width={420}>
+      <Dialog
+        open={deleting !== null}
+        onOpenChange={(open) => !open && setDeleting(null)}
+        title="Delete activity"
+        width={420}
+      >
         <p>Delete this activity? This can't be undone.</p>
         <DialogActions>
           <button type="button" className="btn btn-quiet" onClick={() => setDeleting(null)}>
@@ -143,7 +166,9 @@ export default function Timeline({ entries, showDeal = false }: Props) {
             type="button"
             className="btn btn-danger"
             disabled={remove.isPending}
-            onClick={() => deleting && remove.mutate(deleting.id, { onError: () => toast("Couldn't delete. Try again.") })}
+            onClick={() =>
+              deleting && remove.mutate(deleting.id, { onError: () => toast("Couldn't delete. Try again.") })
+            }
           >
             Delete activity
           </button>

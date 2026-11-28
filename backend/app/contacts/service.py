@@ -54,8 +54,10 @@ def get_contact(conn: Connection, contact_id: int) -> ContactDetail:
 def create_contact(conn: Connection, data: ContactIn) -> ContactOut:
     _check_organization(conn, data.organization_id)
     now = clock.now()
-    result = conn.execute(insert(contacts).values(**data.model_dump(), created_at=now, updated_at=now))
-    return _get(conn, result.inserted_primary_key[0])
+    new_id = conn.execute(
+        insert(contacts).values(**data.model_dump(), created_at=now, updated_at=now).returning(contacts.c.id)
+    ).scalar_one()
+    return _get(conn, new_id)
 
 
 def update_contact(conn: Connection, contact_id: int, data: ContactPatch) -> ContactOut:

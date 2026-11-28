@@ -5,21 +5,21 @@ The clock can start at a given local moment and run on from there
 (ACCOUNTABLE_NOW), or be frozen at one moment (the pytest fixtures).
 """
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 _offset = timedelta(0)
 _frozen: datetime | None = None
 
 
 def _real_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _as_utc(moment: datetime) -> datetime:
     # A naive moment is local time, as ACCOUNTABLE_NOW says.
     if moment.tzinfo is None:
         moment = moment.astimezone()
-    return moment.astimezone(timezone.utc)
+    return moment.astimezone(UTC)
 
 
 def start_at(moment: datetime | None) -> None:

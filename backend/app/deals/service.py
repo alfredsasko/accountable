@@ -166,8 +166,9 @@ def create_deal(conn: Connection, data: DealIn) -> DealOut:
     if stage in CLOSED_STAGES:
         probability = USUAL_PROBABILITY[stage]
         close_date = close_date or today
-    result = conn.execute(
-        insert(deals).values(
+    deal_id = conn.execute(
+        insert(deals)
+        .values(
             name=data.name,
             organization_id=data.organization_id,
             main_contact_id=data.main_contact_id,
@@ -179,8 +180,8 @@ def create_deal(conn: Connection, data: DealIn) -> DealOut:
             created_at=now,
             updated_at=now,
         )
-    )
-    deal_id = result.inserted_primary_key[0]
+        .returning(deals.c.id)
+    ).scalar_one()
     _place(conn, deal_id, stage, None)
     if stage == "won" and data.main_contact_id is not None:
         contacts_service.make_customer(conn, data.main_contact_id)

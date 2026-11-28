@@ -23,7 +23,9 @@ export default function RecentActivity({ entries }: { entries: TimelineEntry[] }
               <EntryIcon type={isActivity ? entry.type : null} />
               <div className={styles.body}>
                 <div className={styles.text}>
-                  {isActivity ? entry.description : `Moved from ${stageName(entry.from_stage!)} to ${stageName(entry.to_stage!)}`}
+                  {isActivity
+                    ? entry.description
+                    : `Moved from ${stageName(entry.from_stage!)} to ${stageName(entry.to_stage!)}`}
                 </div>
                 <div className={styles.meta}>
                   {record && <Link to={record.to}>{record.name}</Link>}

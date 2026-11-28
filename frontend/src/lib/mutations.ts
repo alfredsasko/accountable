@@ -10,7 +10,10 @@ type Options<TData, TVars> = {
   onError?: (error: ApiError, vars: TVars) => void
 }
 
-export function useSave<TData, TVars = void>(save: (vars: TVars) => Promise<TData>, options: Options<TData, TVars> = {}) {
+export function useSave<TData, TVars = void>(
+  save: (vars: TVars) => Promise<TData>,
+  options: Options<TData, TVars> = {},
+) {
   const queryClient = useQueryClient()
   return useMutation<TData, ApiError, TVars>({
     mutationFn: save,

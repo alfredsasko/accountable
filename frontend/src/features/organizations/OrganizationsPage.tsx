@@ -21,9 +21,27 @@ const COLUMNS: TableColumn<Organization>[] = [
         </a>
       ) : null,
   },
-  { id: 'contacts', header: 'Contacts', text: (o) => String(o.contact_count), sortValue: (o) => o.contact_count, numeric: true },
-  { id: 'open_deals', header: 'Open deals', text: (o) => String(o.open_deal_count), sortValue: (o) => o.open_deal_count, numeric: true },
-  { id: 'open_value', header: 'Open value', text: (o) => money(o.open_value), sortValue: (o) => o.open_value, numeric: true },
+  {
+    id: 'contacts',
+    header: 'Contacts',
+    text: (o) => String(o.contact_count),
+    sortValue: (o) => o.contact_count,
+    numeric: true,
+  },
+  {
+    id: 'open_deals',
+    header: 'Open deals',
+    text: (o) => String(o.open_deal_count),
+    sortValue: (o) => o.open_deal_count,
+    numeric: true,
+  },
+  {
+    id: 'open_value',
+    header: 'Open value',
+    text: (o) => money(o.open_value),
+    sortValue: (o) => o.open_value,
+    numeric: true,
+  },
 ]
 
 export default function OrganizationsPage() {
@@ -60,4 +78,3 @@ export default function OrganizationsPage() {
     </>
   )
 }
-

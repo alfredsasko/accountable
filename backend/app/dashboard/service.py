@@ -7,7 +7,7 @@ from sqlalchemy import Connection, select
 from app.activities import service as activities_service
 from app.core import clock
 from app.core.schemas import Ref
-from app.dashboard.periods import buckets, follow_up_range, period
+from app.dashboard.periods import FollowUpKey, PeriodKey, buckets, follow_up_range, period
 from app.dashboard.schemas import (
     BucketOut,
     Dashboard,
@@ -53,14 +53,22 @@ def _bucket_rows(p, won: list, today: date) -> list[BucketOut]:
     running = 0
     for bucket in buckets(p):
         if bucket.start > today:
-            result.append(BucketOut(start=bucket.start, end=bucket.end, label=bucket.label,
-                                    revenue_running=None, deals_won=None))
+            result.append(
+                BucketOut(start=bucket.start, end=bucket.end, label=bucket.label, revenue_running=None, deals_won=None)
+            )
             continue
         last = min(bucket.end, today)
         in_bucket = [row for row in won if bucket.start <= row.close_date <= last]
         running += sum(row.value for row in in_bucket)
-        result.append(BucketOut(start=bucket.start, end=bucket.end, label=bucket.label,
-                                revenue_running=running, deals_won=len(in_bucket)))
+        result.append(
+            BucketOut(
+                start=bucket.start,
+                end=bucket.end,
+                label=bucket.label,
+                revenue_running=running,
+                deals_won=len(in_bucket),
+            )
+        )
     return result
 
 
@@ -91,7 +99,7 @@ def _open_figures(conn: Connection, today: date) -> tuple[OpenFigures, list[Funn
     return figures, funnel
 
 
-def _follow_ups(conn: Connection, key: str, today: date) -> FollowUps:
+def _follow_ups(conn: Connection, key: FollowUpKey, today: date) -> FollowUps:
     """Every overdue follow-up, then the upcoming ones up to the end of the range.
     Both sorted by date."""
     range_end, label = follow_up_range(key, today)
@@ -136,7 +144,7 @@ def _follow_ups(conn: Connection, key: str, today: date) -> FollowUps:
     )
 
 
-def dashboard(conn: Connection, period_key: str, follow_ups_key: str) -> Dashboard:
+def dashboard(conn: Connection, period_key: PeriodKey, follow_ups_key: FollowUpKey) -> Dashboard:
     today = clock.today()
     p = period(period_key, today)
     won, won_rows = _won_figures(conn, p.start, p.end)

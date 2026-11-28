@@ -35,7 +35,11 @@ export default function PipelineSummary({ board, shown, total, searching }: Prop
         <div className={styles.split}>
           <div className={styles.thin} role="img" aria-label="Open pipeline by stage">
             {open.map((c) => (
-              <div key={c.stage} style={{ flex: c.value, background: stage(c.stage).fill }} title={`${stage(c.stage).name}: ${money(c.value)}`} />
+              <div
+                key={c.stage}
+                style={{ flex: c.value, background: stage(c.stage).fill }}
+                title={`${stage(c.stage).name}: ${money(c.value)}`}
+              />
             ))}
           </div>
           <div className={styles.legend}>

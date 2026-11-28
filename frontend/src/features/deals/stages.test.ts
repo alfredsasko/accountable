@@ -50,15 +50,22 @@ describe('stageChangeMessage', () => {
   const none = { close_date_set: false, contact_now_customer: null }
 
   it('words each kind of move', () => {
-    expect(stageChangeMessage('Acme renewal', 'negotiation', none, '2026-12-01')).toBe('Acme renewal moved to Negotiation.')
+    expect(stageChangeMessage('Acme renewal', 'negotiation', none, '2026-12-01')).toBe(
+      'Acme renewal moved to Negotiation.',
+    )
     expect(
-      stageChangeMessage('Acme renewal', 'won', { close_date_set: true, contact_now_customer: { name: 'Jane Park' } }, '2026-11-19'),
+      stageChangeMessage(
+        'Acme renewal',
+        'won',
+        { close_date_set: true, contact_now_customer: { name: 'Jane Park' } },
+        '2026-11-19',
+      ),
     ).toBe('Acme renewal won. Close date set to 2026-11-19. Jane Park is now a customer.')
-    expect(stageChangeMessage('Acme renewal', 'won', { close_date_set: true, contact_now_customer: null }, '2026-11-19')).toBe(
-      'Acme renewal won. Close date set to 2026-11-19.',
-    )
-    expect(stageChangeMessage('Acme renewal', 'lost', { close_date_set: true, contact_now_customer: null }, '2026-11-19')).toBe(
-      'Acme renewal lost. Close date set to 2026-11-19.',
-    )
+    expect(
+      stageChangeMessage('Acme renewal', 'won', { close_date_set: true, contact_now_customer: null }, '2026-11-19'),
+    ).toBe('Acme renewal won. Close date set to 2026-11-19.')
+    expect(
+      stageChangeMessage('Acme renewal', 'lost', { close_date_set: true, contact_now_customer: null }, '2026-11-19'),
+    ).toBe('Acme renewal lost. Close date set to 2026-11-19.')
   })
 })

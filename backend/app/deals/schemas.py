@@ -1,14 +1,13 @@
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated
 
 from pydantic import Field, field_validator
 from sqlalchemy import Select, select
 
-from app.core.schemas import Input, Model, Ref, UtcDateTime, not_null, patch_required_text, required_text
-from app.deals.stages import days_late, expected_revenue, set_by_hand
+from app.core.schemas import Input, Model, Ref, UtcDateTime, not_null, required_text
+from app.deals.stages import Stage, days_late, expected_revenue, set_by_hand
 from app.tables import contacts, deals, organizations
 
-Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
 Value = Annotated[int, Field(strict=True, ge=0)]
 Probability = Annotated[int, Field(strict=True, ge=0, le=100)]
 Index = Annotated[int, Field(strict=True, ge=0)]
@@ -17,7 +16,7 @@ CHOOSE_ORGANIZATION = "Choose an organization."
 
 
 class DealIn(Input):
-    name: required_text("Name")
+    name: Annotated[str, required_text("Name")]
     organization_id: int | None
     main_contact_id: int | None = None
     stage: Stage = "new"
@@ -34,7 +33,7 @@ class DealIn(Input):
 
 
 class DealPatch(Input):
-    name: patch_required_text("Name") = None
+    name: Annotated[str | None, not_null("Name is required."), required_text("Name")] = None
     organization_id: Annotated[int | None, not_null(CHOOSE_ORGANIZATION)] = None
     main_contact_id: int | None = None
     stage: Annotated[Stage | None, not_null("Stage is required.")] = None

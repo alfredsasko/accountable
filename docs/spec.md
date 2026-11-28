@@ -555,14 +555,19 @@ Dates are `YYYY-MM-DD`. Times are ISO 8601 in UTC, ending in `Z`. Stages, status
 |---|---|
 | `npm run dev` | Starts both servers and opens the dashboard in the browser. Ctrl+C stops both |
 | `npm run seed` | Resets the database to fresh sample data |
-| `npm test` | Runs pytest, then Vitest, then Playwright, and fails if any of them fails |
+| `npm test` | Runs pytest, Vitest and Playwright at the same time, and fails if any of them fails |
+| `npm run check` | Runs formatting, lint, complexity, type and secret checks, then `npm test` with at least 80% unit test coverage, and fails if any fails |
+| `npm run check:quick` | The same without the end-to-end tests |
+| `npm run format` | Fixes the formatting with Prettier and ruff |
+
+The secret check needs [gitleaks](https://github.com/gitleaks/gitleaks) installed.
 
 ### 3.6 Tests
 
 - **Backend (pytest, `backend/tests/`):** unit tests of the pure rules (stages, periods, figures, the sample data), and integration tests of each area through the API on a real SQLite file.
 - **Frontend (Vitest, beside the code):** tests of the helpers, the board's logic and the components.
 - **End to end (Playwright, `e2e/`):** the app in Google Chrome, with its own servers and database. The tests cover every screen, the table and board actions, the record pages, the dashboard figures (worked out again from the deals and compared with the screen), the keyboard, and the no-server banner. Screenshots are taken of each screen.
-- **Running them:** `npm test` runs all three in turn, even when one fails, and ends with a table of exit codes. It fails if any test is left with `.only`.
+- **Running them:** `npm test` runs all three at the same time, even when one fails, and ends with tables: a summary of how many checks and test suites passed and failed, with the total time, then the checks, the tests (duration as hh:mm:ss, result, passed, failed and skipped) and the coverage of the unit tests, read from the JSON reports pytest and Vitest write to `coverage/`. The end-to-end tests measure no coverage. Playwright runs on 4 workers, each with its own API server, Vite server and database. It fails if any test is left with `.only`, or if pytest or Vitest covers less than 80% of the code (lines, branches, and for Vitest also statements and functions).
 
 ---
 

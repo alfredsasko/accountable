@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test'
 
 const toasts = (page: Page) => page.locator('[data-sonner-toast]')
 const search = (page: Page, noun: string) => page.getByRole('searchbox', { name: `Search ${noun}` })
-const row = (page: Page, name: string) => page.getByRole('row').filter({ has: page.getByRole('link', { name, exact: true }) })
+const row = (page: Page, name: string) =>
+  page.getByRole('row').filter({ has: page.getByRole('link', { name, exact: true }) })
 const firstColumn = (page: Page) => page.locator('tbody tr td:first-child')
 
 async function choose(page: Page, label: string, option: string) {
@@ -138,7 +139,14 @@ test('contacts: the delete confirmation gives the real counts', async ({ page, a
 })
 
 test('contacts: filter by status, with the counts', async ({ page, api }) => {
-  type C = { status: string; name: string; organization: { name: string } | null; job_title: string | null; email: string | null; phone: string | null }
+  type C = {
+    status: string
+    name: string
+    organization: { name: string } | null
+    job_title: string | null
+    email: string | null
+    phone: string | null
+  }
   const contacts = await getJson<C[]>(api, 'contacts')
   const counts = { lead: 0, qualified: 0, customer: 0 } as Record<string, number>
   contacts.forEach((c) => counts[c.status]++)
@@ -196,7 +204,9 @@ test('deals: add, search, sort, edit and delete', async ({ page, api }) => {
   await expect(page.locator('tbody tr td:nth-child(5)').first()).toHaveText(`$${values[0].toLocaleString('en-US')}`)
   await valueHeader.getByRole('button').click()
   await expect(valueHeader).toHaveAttribute('aria-sort', 'descending')
-  await expect(page.locator('tbody tr td:nth-child(5)').first()).toHaveText(`$${values.at(-1)!.toLocaleString('en-US')}`)
+  await expect(page.locator('tbody tr td:nth-child(5)').first()).toHaveText(
+    `$${values.at(-1)!.toLocaleString('en-US')}`,
+  )
 
   // Edit
   await page.getByRole('button', { name: 'Edit Quayside cameras' }).click()
@@ -221,7 +231,10 @@ test('deals: add, search, sort, edit and delete', async ({ page, api }) => {
 
 test('deleting an organization keeps its contacts and deals with no organization', async ({ page, api }) => {
   type Detail = { name: string; contacts: { name: string }[]; deals: { id: number; name: string; stage: string }[] }
-  const orgs = await getJson<{ id: number; name: string; contact_count: number; open_deal_count: number }[]>(api, 'organizations')
+  const orgs = await getJson<{ id: number; name: string; contact_count: number; open_deal_count: number }[]>(
+    api,
+    'organizations',
+  )
   // An organization with contacts, and an open deal so it's on the board
   const org = orgs.find((o) => o.contact_count > 1 && o.open_deal_count > 0)!
   const detail = await getJson<Detail>(api, `organizations/${org.id}`)

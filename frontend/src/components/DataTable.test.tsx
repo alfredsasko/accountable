@@ -107,4 +107,64 @@ describe('DataTable', () => {
     await userEvent.click(within(row).getAllByRole('cell')[1])
     expect(screen.getByTestId('location')).toHaveTextContent('/contacts/5')
   })
+
+  it('clears the search from the address when the box is emptied', async () => {
+    setup('/contacts?q=acme')
+    expect(screen.getByText('12 of 60 contacts')).toBeInTheDocument()
+    await userEvent.clear(screen.getByRole('searchbox', { name: 'Search contacts' }))
+    expect(screen.getByText('60 contacts')).toBeInTheDocument()
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/contacts$/)
+  })
+
+  it('shows placeholder rows and no count while loading', () => {
+    renderTable({ rows: undefined })
+    expect(screen.queryByText(/^\d+ contacts?$/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.queryByText('No contacts yet.')).not.toBeInTheDocument()
+  })
+
+  it('says when there are no rows yet, and counts one in the singular', () => {
+    const { rerender } = renderTable({ rows: [] })
+    expect(screen.getByText('No contacts yet.')).toBeInTheDocument()
+    expect(screen.getByText('0 contacts')).toBeInTheDocument()
+    rerender(table({ rows: ROWS.slice(0, 1) }))
+    expect(screen.getByText('1 contact')).toBeInTheDocument()
+  })
+
+  it('applies a filter on top of the search, with its own message', () => {
+    const { rerender } = renderTable({ filter: (r) => r.company === 'Acme' })
+    expect(screen.getByText('12 of 60 contacts')).toBeInTheDocument()
+    rerender(table({ filter: () => false }))
+    expect(screen.getByText('No contacts match this filter.')).toBeInTheDocument()
+  })
+
+  it('shows the toolbar and actions around the search box', () => {
+    renderTable({ toolbar: <span>Status filter</span>, actions: <button type="button">New contact</button> })
+    expect(screen.getByText('Status filter')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'New contact' })).toBeInTheDocument()
+  })
 })
+
+type TableProps = Partial<Parameters<typeof DataTable<Row>>[0]>
+
+function table(props: TableProps = {}) {
+  return (
+    <DataTable
+      title="Contacts"
+      noun={{ one: 'contact', many: 'contacts' }}
+      rows={ROWS}
+      columns={COLUMNS}
+      initialSort={{ id: 'name' }}
+      rowKey={(r) => r.id}
+      rowName={(r) => r.name}
+      rowHref={(r) => `/contacts/${r.id}`}
+      onEdit={() => {}}
+      onDelete={() => {}}
+      {...props}
+    />
+  )
+}
+
+function renderTable(props: TableProps = {}) {
+  return renderWithApp(table(props), { path: '/contacts' })
+}

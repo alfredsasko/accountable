@@ -61,7 +61,10 @@ describe('api', () => {
   })
 
   it('turns a failed fetch into "unreachable"', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))),
+    )
     expect(isUnreachable(await failure(api.get('/meta')))).toBe(true)
   })
 

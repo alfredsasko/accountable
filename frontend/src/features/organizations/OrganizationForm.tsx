@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import Dialog, { DialogActions } from '@/components/Dialog'
@@ -38,7 +38,8 @@ function initial(organization?: Props['organization']): Values {
 
 export default function OrganizationForm({ open, onOpenChange, organization, onSaved }: Props) {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial(organization) })
-  const { register, handleSubmit, formState, watch, reset, setError } = form
+  const { register, handleSubmit, formState, reset, setError, control } = form
+  const name = useWatch({ control, name: 'name' })
   const organizations = useOrganizations()
   const industries = useMemo(
     () => [...new Set((organizations.data ?? []).map((o) => o.industry).filter((i): i is string => !!i))].sort(),
@@ -72,13 +73,25 @@ export default function OrganizationForm({ open, onOpenChange, organization, onS
     <Dialog open={open} onOpenChange={onOpenChange} title={organization ? 'Edit organization' : 'New organization'}>
       <form onSubmit={submit} noValidate>
         <Field id="org-name" label="Name" required error={errors.name?.message}>
-          <input id="org-name" className="input" aria-invalid={!!errors.name} aria-required="true" {...register('name')} />
+          <input
+            id="org-name"
+            className="input"
+            aria-invalid={!!errors.name}
+            aria-required="true"
+            {...register('name')}
+          />
         </Field>
         <Field id="org-website" label="Website" error={errors.website?.message}>
           <input id="org-website" className="input" placeholder="example.com" {...register('website')} />
         </Field>
         <Field id="org-industry" label="Industry" error={errors.industry?.message}>
-          <input id="org-industry" className="input" list="org-industries" autoComplete="off" {...register('industry')} />
+          <input
+            id="org-industry"
+            className="input"
+            list="org-industries"
+            autoComplete="off"
+            {...register('industry')}
+          />
           <datalist id="org-industries">
             {industries.map((industry) => (
               <option key={industry} value={industry} />
@@ -92,7 +105,7 @@ export default function OrganizationForm({ open, onOpenChange, organization, onS
           <button type="button" className="btn btn-quiet" onClick={() => onOpenChange(false)}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={!watch('name')?.trim() || saving}>
+          <button type="submit" className="btn btn-primary" disabled={!name?.trim() || saving}>
             Save
           </button>
         </DialogActions>

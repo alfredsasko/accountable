@@ -1,6 +1,7 @@
 """Errors the services raise, and Pydantic's errors as {field: message}.
 main.py turns both into HTTP answers."""
 
+from collections.abc import Sequence
 from typing import Any
 
 
@@ -18,6 +19,7 @@ class Invalid(Exception):
     def __init__(self, errors: dict[str, str]):
         super().__init__(str(errors))
         self.errors = errors
+
 
 def _message(error: dict[str, Any]) -> str:
     kind = error.get("type", "")
@@ -45,7 +47,7 @@ def _message(error: dict[str, Any]) -> str:
     return str(error.get("msg", "This value isn't valid."))
 
 
-def field_errors(errors: list[dict[str, Any]]) -> dict[str, str]:
+def field_errors(errors: Sequence[dict[str, Any]]) -> dict[str, str]:
     """{field: message}, with the first message for each field."""
     result: dict[str, str] = {}
     for error in errors:

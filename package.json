@@ -9,13 +9,29 @@
     "dev:api": "uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir backend",
     "dev:web": "npm run dev --workspace frontend",
     "seed": "uv run python -m app.seed",
-    "test": "concurrently --max-processes 1 --names backend,frontend,e2e --timings \"npm:test:backend\" \"npm:test:frontend\" \"npm:test:e2e\"",
-    "test:backend": "uv run pytest",
+    "test": "node scripts/run.mjs test",
+    "test:backend": "uv run pytest --cov --cov-report=term --cov-report=json:coverage/backend.json",
     "test:frontend": "npm run test --workspace frontend",
-    "test:e2e": "playwright test --forbid-only"
+    "test:e2e": "playwright test --forbid-only",
+    "format": "prettier --write frontend e2e playwright.config.ts eslint.config.mjs scripts .prettierrc.json && uv run ruff format backend",
+    "check": "node scripts/run.mjs check",
+    "check:quick": "node scripts/run.mjs check:quick",
+    "check:format": "prettier --check frontend e2e playwright.config.ts eslint.config.mjs scripts .prettierrc.json && uv run ruff format --check backend",
+    "check:lint": "eslint --max-warnings 0 && uv run ruff check backend",
+    "check:types": "npm run typecheck --workspace frontend && uv run ty check backend",
+    "check:secrets": "gitleaks git --no-banner --redact && gitleaks dir --no-banner --redact"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.1",
-    "concurrently": "^10.0.7"
+    "concurrently": "^10.0.7",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.74.0"
   }
 }

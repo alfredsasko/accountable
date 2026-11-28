@@ -14,9 +14,12 @@ export function useLogActivity(onSuccess?: () => void) {
 }
 
 export function useUpdateActivity(onSuccess?: () => void) {
-  return useSave(({ id, ...changes }: Partial<ActivityInput> & { id: number }) => api.patch(`/activities/${id}`, changes), {
-    onSuccess,
-  })
+  return useSave(
+    ({ id, ...changes }: Partial<ActivityInput> & { id: number }) => api.patch(`/activities/${id}`, changes),
+    {
+      onSuccess,
+    },
+  )
 }
 
 export function useDeleteActivity(onSuccess?: () => void) {

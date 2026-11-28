@@ -46,7 +46,14 @@ describe('ConfirmDelete', () => {
   it('shows the wording and a Delete button named for the record type', async () => {
     const onConfirm = vi.fn()
     render(
-      <ConfirmDelete kind="deal" name="Acme renewal" counts={{ activities: 5, stage_changes: 3 }} open onOpenChange={() => {}} onConfirm={onConfirm} />,
+      <ConfirmDelete
+        kind="deal"
+        name="Acme renewal"
+        counts={{ activities: 5, stage_changes: 3 }}
+        open
+        onOpenChange={() => {}}
+        onConfirm={onConfirm}
+      />,
     )
     expect(screen.getByRole('dialog')).toHaveTextContent('Its 5 activities and 3 stage changes will be deleted.')
     await userEvent.click(screen.getByRole('button', { name: 'Delete deal' }))
@@ -55,7 +62,16 @@ describe('ConfirmDelete', () => {
   })
 
   it("can't confirm until the counts have loaded", () => {
-    render(<ConfirmDelete kind="contact" name="Jane Park" counts={undefined} open onOpenChange={() => {}} onConfirm={() => {}} />)
+    render(
+      <ConfirmDelete
+        kind="contact"
+        name="Jane Park"
+        counts={undefined}
+        open
+        onOpenChange={() => {}}
+        onConfirm={() => {}}
+      />,
+    )
     expect(screen.getByRole('button', { name: 'Delete contact' })).toBeDisabled()
   })
 })

@@ -1,16 +1,18 @@
-from app.core.schemas import Input, Model, OptionalText, UtcDateTime, patch_required_text, required_text
+from typing import Annotated
+
+from app.core.schemas import Input, Model, OptionalText, UtcDateTime, not_null, required_text
 from app.deals.schemas import DealOut
 
 
 class OrganizationIn(Input):
-    name: required_text("Name")
+    name: Annotated[str, required_text("Name")]
     website: OptionalText = None
     industry: OptionalText = None
     notes: OptionalText = None
 
 
 class OrganizationPatch(Input):
-    name: patch_required_text("Name") = None
+    name: Annotated[str | None, not_null("Name is required."), required_text("Name")] = None
     website: OptionalText = None
     industry: OptionalText = None
     notes: OptionalText = None

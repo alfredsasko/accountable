@@ -1,7 +1,8 @@
 """The sample data, generated on awkward dates, keeps every promise in spec 1.6."""
 
 from collections import Counter
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
+from itertools import pairwise
 
 import pytest
 
@@ -33,7 +34,7 @@ def local_date(moment: datetime) -> date:
 @pytest.fixture(params=DATES)
 def case(request):
     now = at(request.param)
-    return now.astimezone(timezone.utc), now.date(), generate(now)
+    return now.astimezone(UTC), now.date(), generate(now)
 
 
 def test_the_counts(case):
@@ -116,7 +117,7 @@ def test_each_deals_history_runs_from_new_to_its_stage(case):
             continue
         assert history[0]["from_stage"] == "new"
         assert history[-1]["to_stage"] == deal["stage"]
-        for before, after in zip(history, history[1:]):
+        for before, after in pairwise(history):
             assert before["to_stage"] == after["from_stage"]
             assert before["changed_at"] <= after["changed_at"]
         assert history[0]["changed_at"] >= deal["created_at"]

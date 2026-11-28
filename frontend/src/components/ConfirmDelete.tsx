@@ -28,7 +28,8 @@ export function deleteMessage(kind: DeleteKind, name: string, counts: DeleteCoun
   }
   if (kind === 'contact') {
     if (counts.deals) sentences.push(`Their ${count(counts.deals, 'deal')} will be kept, with no main contact.`)
-    if (counts.activities) sentences.push(`Their ${count(counts.activities, 'activity', 'activities')} will be deleted.`)
+    if (counts.activities)
+      sentences.push(`Their ${count(counts.activities, 'activity', 'activities')} will be deleted.`)
   }
   if (kind === 'deal') {
     const removed = [

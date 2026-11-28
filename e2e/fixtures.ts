@@ -1,7 +1,6 @@
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test'
-import { API_PORT, NOW } from '../playwright.config'
-
-export const API = `http://127.0.0.1:${API_PORT}/api`
+import { NOW } from '../playwright.config'
+import { startServers } from './servers'
 
 type ConsoleErrors = {
   errors: string[]
@@ -15,11 +14,29 @@ type Fixtures = {
   consoleErrors: ConsoleErrors
 }
 
-export const test = base.extend<Fixtures>({
-  api: async ({ playwright }, use) => {
-    const api = await playwright.request.newContext({ baseURL: `${API}/` })
-    await use(api)
-    await api.dispose()
+type WorkerFixtures = {
+  /** This worker's own servers, and a client for its API */
+  servers: { webUrl: string; api: APIRequestContext }
+}
+
+export const test = base.extend<Fixtures, WorkerFixtures>({
+  servers: [
+    async ({ playwright }, use, workerInfo) => {
+      const servers = await startServers(workerInfo.parallelIndex)
+      const api = await playwright.request.newContext({ baseURL: servers.apiUrl })
+      await use({ webUrl: servers.webUrl, api })
+      await api.dispose()
+      await servers.stop()
+    },
+    { scope: 'worker', timeout: 120_000 },
+  ],
+
+  baseURL: async ({ servers }, use) => {
+    await use(servers.webUrl)
+  },
+
+  api: async ({ servers }, use) => {
+    await use(servers.api)
   },
 
   // Fresh sample data before each test.

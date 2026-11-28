@@ -9,13 +9,13 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Literal
 
-PERIOD_KEYS = ("qtd", "ytd", "last_quarter", "last_year")
-FOLLOW_UP_KEYS = ("week", "month", "quarter")
+PeriodKey = Literal["qtd", "ytd", "last_quarter", "last_year"]
+FollowUpKey = Literal["week", "month", "quarter"]
 
 
 @dataclass(frozen=True)
 class Period:
-    key: str
+    key: PeriodKey
     start: date
     # The last day counted: today for a to-date period.
     end: date

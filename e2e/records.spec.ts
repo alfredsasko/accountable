@@ -49,12 +49,17 @@ test("an organization's page lists and links its contacts and deals", async ({ p
 
 test("a new deal's timeline is empty", async ({ page, api }) => {
   const orgs = await getJson<Ref[]>(api, 'organizations')
-  const created = await (await api.post('deals', { data: { name: 'Fresh deal', organization_id: orgs[0].id, value: 1000 } })).json()
+  const created = await (
+    await api.post('deals', { data: { name: 'Fresh deal', organization_id: orgs[0].id, value: 1000 } })
+  ).json()
   await page.goto(`/deals/${created.id}`)
   await expect(page.getByText('No activity yet. Log the first one above.')).toBeVisible()
 })
 
-test('a call with a follow-up shows on the deal, its main contact and the dashboard, and can be ticked and unticked', async ({ page, api }) => {
+test('a call with a follow-up shows on the deal, its main contact and the dashboard, and can be ticked and unticked', async ({
+  page,
+  api,
+}) => {
   const deal = await openDealWithContact(api)
   await page.goto(`/deals/${deal.id}`)
   await logActivity(page, 'Call', 'Called about the rollout plan', '2026-11-21')
@@ -90,7 +95,11 @@ test('a call with a follow-up shows on the deal, its main contact and the dashbo
   await entry.getByRole('checkbox').uncheck()
   await expect(entry.getByRole('checkbox')).not.toBeChecked()
   await expect
-    .poll(async () => (await getJson<Entry[]>(api, `deals/${deal.id}/timeline`)).find((e) => e.description === 'Called about the rollout plan'))
+    .poll(async () =>
+      (await getJson<Entry[]>(api, `deals/${deal.id}/timeline`)).find(
+        (e) => e.description === 'Called about the rollout plan',
+      ),
+    )
     .toMatchObject({ follow_up_done: false })
   await page.getByRole('link', { name: 'Dashboard' }).click()
   await expect(due.getByRole('listitem').filter({ hasText: 'Called about the rollout plan' })).toHaveCount(1)

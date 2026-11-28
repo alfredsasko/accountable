@@ -66,8 +66,10 @@ def create_activity(conn: Connection, data: ActivityIn) -> ActivityOut:
     now = clock.now()
     values = data.model_dump()
     values["occurred_at"] = data.occurred_at or now
-    result = conn.execute(insert(activities).values(**values, created_at=now, updated_at=now))
-    return _get(conn, result.inserted_primary_key[0])
+    new_id = conn.execute(
+        insert(activities).values(**values, created_at=now, updated_at=now).returning(activities.c.id)
+    ).scalar_one()
+    return _get(conn, new_id)
 
 
 def update_activity(conn: Connection, activity_id: int, data: ActivityPatch) -> ActivityOut:

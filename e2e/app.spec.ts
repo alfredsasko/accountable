@@ -84,7 +84,8 @@ test('no request leaves this computer, so the fonts are served locally', async (
   const outside: string[] = []
   page.on('request', (request) => {
     const url = new URL(request.url())
-    if (!['127.0.0.1', 'localhost'].includes(url.hostname) && !['data:', 'blob:'].includes(url.protocol)) outside.push(request.url())
+    if (!['127.0.0.1', 'localhost'].includes(url.hostname) && !['data:', 'blob:'].includes(url.protocol))
+      outside.push(request.url())
   })
   for (const screen of await screens(api)) {
     await page.goto(screen.path)
@@ -128,7 +129,12 @@ test('dialogs close with Escape, and the keyboard reaches Save', async ({ page }
 test('with the server unreachable, the banner says so in plain words', async ({ page, consoleErrors }) => {
   consoleErrors.allow(/status of 503/)
   await page.route('**/api/**', (route) =>
-    route.fulfill({ status: 503, headers: { 'x-accountable-unreachable': '1' }, contentType: 'application/json', body: '{}' }),
+    route.fulfill({
+      status: 503,
+      headers: { 'x-accountable-unreachable': '1' },
+      contentType: 'application/json',
+      body: '{}',
+    }),
   )
   await page.goto('/')
   await expect(page.getByRole('alert')).toHaveText(

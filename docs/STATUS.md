@@ -36,6 +36,13 @@
   - **Fixed, plan:** plan 1.1 now gives the real `test` scripts (all three run, a table of exit codes, `.only` fails the run), Phase 4 names the `SquareKanban` and `Briefcase` icons, and section 6 records both.
   - **Fixed, nit:** a deal added with "+" at Won or Lost with a close date outside this quarter saved, but its card didn't appear and nothing said why. The Pipeline now says "... saved. It closed outside this quarter, so it's in Deals, not on the Pipeline."
   - **Open, merge:** `main` has moved on. Merging it conflicts in `.claude/settings.json`, `.mcp.json` and `AGENTS.md`, `.claude/skills/brand` is a file on one side and a folder on the other, and `docs/BRAND.md` was moved to different places on each side. These need resolving by hand. No app code conflicts.
+- **Harness: `npm run check` added** (branch `harness`). It runs Prettier and ESLint (recommended TypeScript, React Hooks and accessibility rules), ruff format and ruff check, a complexity cap of 15 per function, tsc and ty, gitleaks (the git-ignored `.env` allowed), then `npm test` with at least 80% unit test coverage. `check:quick` skips the end-to-end tests and `npm run format` fixes formatting. oxlint is gone, replaced by ESLint. No rule was weakened. Fixed what the checks found:
+  - Backend: the seed `build` (complexity 35) is split into named steps with typed rows, with the sample data unchanged; pydantic fields use `Annotated`, new ids come from `RETURNING`, and stage and period keys are `Literal` types.
+  - Frontend: refs no longer change during render (Board, `useResetOnOpen`, Log activity), `watch()` became `useWatch`, the follow-up checkbox no longer sets state in an effect, and DealForm is under the complexity cap.
+  - Coverage: Vitest went from 46% to 98% of lines (201 tests); pytest is at 96%.
+  - Bug: the dashboard charts' "Still to come" tooltip on future weeks never showed, because Recharts hides empty values. Fixed with a test.
+  - `npm run check` passes: 209 backend tests, 201 Vitest tests and 37 end-to-end tests.
+  - Faster runs: `scripts/run.mjs` replaces `concurrently` for `npm test` and the checks. It runs the checks in parallel, then the suites in parallel, and ends with a summary table and the total time, then tables of the checks, the tests (passed, failed and skipped counts, durations as hh:mm:ss) and coverage. Coverage comes from JSON reports, because Vitest prints its summary only when it detects an AI agent, so it was missing in a normal terminal. The end-to-end tests run on 4 workers, each with its own servers and database. `npm run check` went from 2:36 to 0:44, and the end-to-end suite from 124 s to 35 s, with the same 37 tests passing three runs in a row.
 - **Next:** resolve the merge with `main`, then the user's own pass in Chrome and sign-off (success criterion 8).
 
 ## Ideas for later
@@ -48,13 +55,16 @@
 
 ## How to run it
 
-**One-time setup:** install Node.js (24 or later) and [uv](https://docs.astral.sh/uv/), then run `npm install` in this folder. uv installs Python 3.12 and the backend's packages by itself the first time.
+**One-time setup:** install Node.js (24 or later), [uv](https://docs.astral.sh/uv/) and [gitleaks](https://github.com/gitleaks/gitleaks), then run `npm install` in this folder. uv installs Python 3.12 and the backend's packages by itself the first time.
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the API (port 8000) and the app (port 5173), and opens the dashboard in the browser. If no browser opens, go to http://localhost:5173. Ctrl+C stops both |
 | `npm run seed` | Wipes `data/accountable.db` and refills it with fresh sample data. A new database fills itself on first start |
-| `npm test` | Runs pytest, then Vitest, then Playwright in Google Chrome, all three even if one fails, and ends with a table of exit codes. The end-to-end tests start their own servers on ports 8010 and 5183, with their own database (`data/e2e.db`), so they don't touch your data and can run while `npm run dev` is running |
+| `npm test` | Runs pytest, Vitest and Playwright (Google Chrome) at the same time, all three even if one fails, and ends with tables of durations, exit codes, test counts and coverage. Playwright runs 4 workers, each with its own servers (ports 8010 and 5183 plus the worker's number) and database (`data/e2e-<n>.db`), so they don't touch your data and can run while `npm run dev` is running |
+| `npm run check` | Prettier, ESLint, ruff, tsc, ty and gitleaks at the same time, then `npm test` with at least 80% unit test coverage. Ends with the test tables and a table of the checks |
+| `npm run check:quick` | The same without the end-to-end tests |
+| `npm run format` | Fixes the formatting with Prettier and ruff format |
 
 **Known points for the Test stage:**
 - Date pickers in forms are Chrome's own, so they show dates in the browser's language format (such as 11/19/2026), while everything else shows 2026-11-19.

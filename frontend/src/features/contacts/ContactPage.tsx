@@ -99,10 +99,15 @@ export default function ContactPage() {
         </div>
       </div>
       {editing && <ContactForm open onOpenChange={setEditing} contact={c} />}
-      <DeleteContact contact={c} open={deleting} onOpenChange={setDeleting} onDeleted={() => {
+      <DeleteContact
+        contact={c}
+        open={deleting}
+        onOpenChange={setDeleting}
+        onDeleted={() => {
           setDeleted(true)
           navigate('/contacts')
-        }} />
+        }}
+      />
     </>
   )
 }

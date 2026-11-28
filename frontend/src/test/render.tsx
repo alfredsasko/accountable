@@ -12,7 +12,10 @@ function Where() {
   return <output data-testid="location">{location.pathname + location.search}</output>
 }
 
-export function renderWithApp(ui: ReactNode, { path = '/', data = {} }: { path?: string; data?: Record<string, unknown> } = {}) {
+export function renderWithApp(
+  ui: ReactNode,
+  { path = '/', data = {} }: { path?: string; data?: Record<string, unknown> } = {},
+) {
   const client = makeQueryClient()
   client.setDefaultOptions({ queries: { retry: false, staleTime: Infinity } })
   for (const [key, value] of Object.entries(data)) client.setQueryData(JSON.parse(key), value)

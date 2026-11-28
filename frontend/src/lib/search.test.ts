@@ -3,7 +3,15 @@ import { matches } from '@/lib/search'
 import { formatDate, money } from '@/lib/format'
 
 describe('search', () => {
-  const deal = ['Kiln monitoring', 'Ulverston Steel', 'Karl Brandt', 'Proposal', money(41_000), '50%', formatDate('2026-11-14')]
+  const deal = [
+    'Kiln monitoring',
+    'Ulverston Steel',
+    'Karl Brandt',
+    'Proposal',
+    money(41_000),
+    '50%',
+    formatDate('2026-11-14'),
+  ]
 
   it('ignores case', () => {
     expect(matches('KILN', deal)).toBe(true)

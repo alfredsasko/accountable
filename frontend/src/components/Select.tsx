@@ -21,7 +21,17 @@ type Props = {
 /** A select box. Radix doesn't allow an empty value on an option, so callers use a
  *  word such as "none". An empty value on the box itself shows the placeholder, and
  *  keeps the box controlled, so React doesn't warn when a value is chosen. */
-export default function Select({ id, value, onValueChange, options, groups, placeholder, disabled, invalid, ...aria }: Props) {
+export default function Select({
+  id,
+  value,
+  onValueChange,
+  options,
+  groups,
+  placeholder,
+  disabled,
+  invalid,
+  ...aria
+}: Props) {
   const item = (option: Option) => (
     <Radix.Item key={option.value} value={option.value} className={styles.item}>
       <Radix.ItemText>{option.label}</Radix.ItemText>

@@ -1,4 +1,4 @@
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { parseISO } from 'date-fns'
@@ -33,9 +33,18 @@ function initial(entry: TimelineEntry): Values {
 }
 
 /** Edits an activity. */
-export default function ActivityForm({ entry, open, onOpenChange }: { entry: TimelineEntry; open: boolean; onOpenChange: (open: boolean) => void }) {
+export default function ActivityForm({
+  entry,
+  open,
+  onOpenChange,
+}: {
+  entry: TimelineEntry
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   const form = useForm<Values>({ resolver: zodResolver(activitySchema), defaultValues: initial(entry) })
-  const { register, handleSubmit, formState, watch, reset, setError, control } = form
+  const { register, handleSubmit, formState, reset, setError, control } = form
+  const [description, occurredAt] = useWatch({ control, name: ['description', 'occurred_at'] })
   const update = useUpdateActivity(() => onOpenChange(false))
 
   useResetOnOpen(open, () => reset(initial(entry)))
@@ -48,7 +57,9 @@ export default function ActivityForm({ entry, open, onOpenChange }: { entry: Tim
         description: values.description.trim(),
         // Sent only when changed: the field holds minutes, so sending it back
         // unchanged would drop the seconds and could reorder the timeline.
-        ...(values.occurred_at !== initial(entry).occurred_at && { occurred_at: new Date(values.occurred_at).toISOString() }),
+        ...(values.occurred_at !== initial(entry).occurred_at && {
+          occurred_at: new Date(values.occurred_at).toISOString(),
+        }),
         follow_up_date: orNull(values.follow_up_date),
       },
       { onError: (error) => showSaveError(error, setError, FIELDS) },
@@ -64,12 +75,23 @@ export default function ActivityForm({ entry, open, onOpenChange }: { entry: Tim
             control={control}
             name="type"
             render={({ field }) => (
-              <SegmentedControl aria-label="Type" value={field.value} onValueChange={field.onChange} options={TYPE_OPTIONS} />
+              <SegmentedControl
+                aria-label="Type"
+                value={field.value}
+                onValueChange={field.onChange}
+                options={TYPE_OPTIONS}
+              />
             )}
           />
         </Field>
         <Field id="activity-description" label="Description" required error={errors.description?.message}>
-          <textarea id="activity-description" className="input" rows={3} aria-invalid={!!errors.description} {...register('description')} />
+          <textarea
+            id="activity-description"
+            className="input"
+            rows={3}
+            aria-invalid={!!errors.description}
+            {...register('description')}
+          />
         </Field>
         <FieldRow>
           <Field id="activity-when" label="When" required error={errors.occurred_at?.message}>
@@ -83,7 +105,11 @@ export default function ActivityForm({ entry, open, onOpenChange }: { entry: Tim
           <button type="button" className="btn btn-quiet" onClick={() => onOpenChange(false)}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={!watch('description')?.trim() || !watch('occurred_at') || update.isPending}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={!description?.trim() || !occurredAt || update.isPending}
+          >
             Save
           </button>
         </DialogActions>

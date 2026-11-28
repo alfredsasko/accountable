@@ -17,10 +17,17 @@ const RANGES: { value: FollowUpKey; label: string }[] = [
 ]
 
 function Row({ item, today, onDone }: { item: FollowUpItem; today: string; onDone: (item: FollowUpItem) => void }) {
-  const related = item.deal ? { to: `/deals/${item.deal.id}`, name: item.deal.name } : { to: `/contacts/${item.contact!.id}`, name: item.contact!.name }
+  const related = item.deal
+    ? { to: `/deals/${item.deal.id}`, name: item.deal.name }
+    : { to: `/contacts/${item.contact!.id}`, name: item.contact!.name }
   return (
     <li className={styles.row}>
-      <input type="checkbox" className="check" aria-label={`Mark done: ${item.description}`} onChange={() => onDone(item)} />
+      <input
+        type="checkbox"
+        className="check"
+        aria-label={`Mark done: ${item.description}`}
+        onChange={() => onDone(item)}
+      />
       <div className={styles.text}>
         <div className={styles.description}>{item.description}</div>
         <Link to={related.to} className={styles.related}>
@@ -61,7 +68,13 @@ export default function FollowUps({ data, range, onRangeChange }: Props) {
 
   return (
     <Panel title="Follow-ups" className={styles.panel}>
-      <SegmentedControl aria-label="Follow-ups due by" size="small" value={range} onValueChange={onRangeChange} options={RANGES} />
+      <SegmentedControl
+        aria-label="Follow-ups due by"
+        size="small"
+        value={range}
+        onValueChange={onRangeChange}
+        options={RANGES}
+      />
       {overdue.length > 0 && (
         <section aria-label="Overdue">
           <h3 className={`${styles.group} ${styles.alert}`}>

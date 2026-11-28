@@ -30,7 +30,7 @@ function setup() {
 }
 
 describe('ActivityForm', () => {
-  it("leaves the time alone when only the description changes, so its seconds stay", async () => {
+  it('leaves the time alone when only the description changes, so its seconds stay', async () => {
     const saves = setup()
     const description = screen.getByLabelText(/Description/)
     await userEvent.clear(description)

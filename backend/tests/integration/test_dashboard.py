@@ -78,8 +78,13 @@ def test_week_buckets_with_nothing_after_today(api, data):
     buckets = body["buckets"]
     assert body["period"]["bucket"] == "week"
     assert len(buckets) == 14
-    assert buckets[0] == {"start": "2026-10-01", "end": "2026-10-04", "label": "10-01",
-                          "revenue_running": 10_000, "deals_won": 1}
+    assert buckets[0] == {
+        "start": "2026-10-01",
+        "end": "2026-10-04",
+        "label": "10-01",
+        "revenue_running": 10_000,
+        "deals_won": 1,
+    }
     assert (buckets[1]["revenue_running"], buckets[1]["deals_won"]) == (10_000, 0)
     assert (buckets[3]["revenue_running"], buckets[3]["deals_won"]) == (10_000, 0)  # L1 is lost, not won
     # This week, up to today

@@ -14,7 +14,17 @@ function range(bucket: Bucket, today: string) {
   return bucket.start === end ? bucket.start : `${bucket.start} to ${end}`
 }
 
-function ChartTip({ active, payload, today, show }: { active?: boolean; payload?: { payload: Point }[]; today: string; show: 'revenue' | 'deals' }) {
+function ChartTip({
+  active,
+  payload,
+  today,
+  show,
+}: {
+  active?: boolean
+  payload?: { payload: Point }[]
+  today: string
+  show: 'revenue' | 'deals'
+}) {
   if (!active || !payload?.length) return null
   const bucket = payload[0].payload
   const future = bucket.revenue_running === null
@@ -73,14 +83,39 @@ export default function WonCharts({ data }: Props) {
   return (
     <>
       <Panel title="Revenue won" aside={`Running total, ${unit} by ${unit}`}>
-        <div className={styles.chart} role="img" aria-label={`Revenue won, running total by ${unit}`} data-testid="revenue-chart">
+        <div
+          className={styles.chart}
+          role="img"
+          aria-label={`Revenue won, running total by ${unit}`}
+          data-testid="revenue-chart"
+        >
           <ResponsiveContainer width="100%" height={230}>
             <AreaChart data={data.buckets} margin={{ top: 28, right: 16, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--grid)" />
               {/* A band scale puts each point in the middle of its week, lined up with the bars below */}
-              <XAxis dataKey="label" scale="band" tick={AXIS} tickLine={false} axisLine={false} interval={0} tickMargin={8} />
-              <YAxis tickFormatter={moneyShort} tick={AXIS} tickLine={false} axisLine={false} width={56} tickCount={4} />
-              <Tooltip content={<ChartTip today={data.today} show="revenue" />} cursor={{ stroke: 'var(--box)', strokeWidth: 1 }} />
+              <XAxis
+                dataKey="label"
+                scale="band"
+                tick={AXIS}
+                tickLine={false}
+                axisLine={false}
+                interval={0}
+                tickMargin={8}
+              />
+              <YAxis
+                tickFormatter={moneyShort}
+                tick={AXIS}
+                tickLine={false}
+                axisLine={false}
+                width={56}
+                tickCount={4}
+              />
+              {/* filterNull off, so future buckets (no values yet) still get "Still to come". */}
+              <Tooltip
+                filterNull={false}
+                content={<ChartTip today={data.today} show="revenue" />}
+                cursor={{ stroke: 'var(--box)', strokeWidth: 1 }}
+              />
               <Area
                 type="linear"
                 dataKey="revenue_running"
@@ -103,8 +138,18 @@ export default function WonCharts({ data }: Props) {
               <CartesianGrid vertical={false} stroke="var(--grid)" />
               <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} interval={0} tickMargin={8} />
               <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} width={56} tickCount={3} />
-              <Tooltip content={<ChartTip today={data.today} show="deals" />} cursor={{ fill: 'var(--tint)' }} />
-              <Bar dataKey="deals_won" fill="var(--ink)" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
+              <Tooltip
+                filterNull={false}
+                content={<ChartTip today={data.today} show="deals" />}
+                cursor={{ fill: 'var(--tint)' }}
+              />
+              <Bar
+                dataKey="deals_won"
+                fill="var(--ink)"
+                radius={[4, 4, 0, 0]}
+                maxBarSize={24}
+                isAnimationActive={false}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>

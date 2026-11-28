@@ -147,7 +147,7 @@ describe('shownOnBoard', () => {
     expect(shownOnBoard('new', null, QUARTER)).toBe(true)
   })
 
-  it("shows Won and Lost deals closed this quarter only", () => {
+  it('shows Won and Lost deals closed this quarter only', () => {
     expect(shownOnBoard('won', '2026-10-01', QUARTER)).toBe(true)
     expect(shownOnBoard('lost', '2026-12-31', QUARTER)).toBe(true)
     expect(shownOnBoard('won', '2026-09-30', QUARTER)).toBe(false)

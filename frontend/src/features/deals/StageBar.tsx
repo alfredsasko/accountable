@@ -37,10 +37,20 @@ export default function StageBar({ deal }: { deal: Deal }) {
         })}
       </ol>
       <div className={styles.marks}>
-        <button type="button" className="btn btn-primary" disabled={deal.stage === 'won' || move.isPending} onClick={() => go('won')}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={deal.stage === 'won' || move.isPending}
+          onClick={() => go('won')}
+        >
           Mark won
         </button>
-        <button type="button" className="btn btn-quiet" disabled={deal.stage === 'lost' || move.isPending} onClick={() => go('lost')}>
+        <button
+          type="button"
+          className="btn btn-quiet"
+          disabled={deal.stage === 'lost' || move.isPending}
+          onClick={() => go('lost')}
+        >
           Mark lost
         </button>
       </div>

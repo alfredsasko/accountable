@@ -9,6 +9,8 @@ const apiPort = Number(process.env.ACCOUNTABLE_API_PORT ?? 8000)
 
 export default defineConfig({
   plugins: [react()],
+  // Each end-to-end worker runs its own dev server, with its own cache.
+  cacheDir: process.env.ACCOUNTABLE_VITE_CACHE,
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
@@ -41,5 +43,13 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    coverage: {
+      provider: 'v8',
+      // json-summary is what scripts/run.mjs reads for the coverage table.
+      reporter: ['text', 'html', 'json-summary'],
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx'],
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+    },
   },
 })

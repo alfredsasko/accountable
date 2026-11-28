@@ -52,9 +52,7 @@ def get_organization(conn: Connection, organization_id: int) -> OrganizationDeta
     base = _get(conn, organization_id)
     today = clock.today()
     contact_rows = conn.execute(
-        select(contacts)
-        .where(contacts.c.organization_id == organization_id)
-        .order_by(contacts.c.name, contacts.c.id)
+        select(contacts).where(contacts.c.organization_id == organization_id).order_by(contacts.c.name, contacts.c.id)
     )
     deal_rows = conn.execute(
         deal_select().where(deals.c.organization_id == organization_id).order_by(deals.c.name, deals.c.id)
@@ -71,8 +69,10 @@ def get_organization(conn: Connection, organization_id: int) -> OrganizationDeta
 
 def create_organization(conn: Connection, data: OrganizationIn) -> OrganizationOut:
     now = clock.now()
-    result = conn.execute(insert(organizations).values(**data.model_dump(), created_at=now, updated_at=now))
-    return _get(conn, result.inserted_primary_key[0])
+    new_id = conn.execute(
+        insert(organizations).values(**data.model_dump(), created_at=now, updated_at=now).returning(organizations.c.id)
+    ).scalar_one()
+    return _get(conn, new_id)
 
 
 def update_organization(conn: Connection, organization_id: int, data: OrganizationPatch) -> OrganizationOut:
@@ -80,16 +80,14 @@ def update_organization(conn: Connection, organization_id: int, data: Organizati
     values = data.sent()
     if values:
         conn.execute(
-            update(organizations)
-            .where(organizations.c.id == organization_id)
-            .values(**values, updated_at=clock.now())
+            update(organizations).where(organizations.c.id == organization_id).values(**values, updated_at=clock.now())
         )
     return _get(conn, organization_id)
 
 
 def delete_preview(conn: Connection, organization_id: int) -> OrganizationDeletePreview:
     _get(conn, organization_id)
-    count = lambda table: conn.execute(  # noqa: E731
+    count = lambda table: conn.execute(
         select(func.count()).select_from(table).where(table.c.organization_id == organization_id)
     ).scalar_one()
     return OrganizationDeletePreview(contacts=count(contacts), deals=count(deals))

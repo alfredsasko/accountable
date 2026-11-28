@@ -11,7 +11,13 @@ import type { Contact } from '@/features/contacts/types'
 
 const COLUMNS: TableColumn<Contact>[] = [
   { id: 'name', header: 'Name', text: (c) => c.name },
-  { id: 'status', header: 'Status', text: (c) => statusName(c.status), cell: (c) => <StatusPill status={c.status} />, width: '120px' },
+  {
+    id: 'status',
+    header: 'Status',
+    text: (c) => statusName(c.status),
+    cell: (c) => <StatusPill status={c.status} />,
+    width: '120px',
+  },
   { id: 'organization', header: 'Organization', text: (c) => c.organization?.name ?? null },
   { id: 'job_title', header: 'Job title', text: (c) => c.job_title },
   { id: 'email', header: 'Email', text: (c) => c.email },
@@ -39,7 +45,10 @@ export default function ContactsPage() {
   const all = contacts.data ?? []
   const options = [
     { value: 'all' as Filter, label: `All ${all.length}` },
-    ...STATUSES.map((s) => ({ value: s.key as Filter, label: `${s.name} ${all.filter((c) => c.status === s.key).length}` })),
+    ...STATUSES.map((s) => ({
+      value: s.key as Filter,
+      label: `${s.name} ${all.filter((c) => c.status === s.key).length}`,
+    })),
   ]
 
   return (

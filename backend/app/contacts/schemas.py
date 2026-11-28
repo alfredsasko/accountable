@@ -1,13 +1,22 @@
 from typing import Annotated, Literal
 
-from app.core.schemas import Email, Input, Model, OptionalText, Ref, UtcDateTime, not_null, patch_required_text, required_text
+from app.core.schemas import (
+    Email,
+    Input,
+    Model,
+    OptionalText,
+    Ref,
+    UtcDateTime,
+    not_null,
+    required_text,
+)
 from app.deals.schemas import DealOut
 
 Status = Literal["lead", "qualified", "customer"]
 
 
 class ContactIn(Input):
-    name: required_text("Name")
+    name: Annotated[str, required_text("Name")]
     email: Email = None
     phone: OptionalText = None
     job_title: OptionalText = None
@@ -17,7 +26,7 @@ class ContactIn(Input):
 
 
 class ContactPatch(Input):
-    name: patch_required_text("Name") = None
+    name: Annotated[str | None, not_null("Name is required."), required_text("Name")] = None
     email: Email = None
     phone: OptionalText = None
     job_title: OptionalText = None

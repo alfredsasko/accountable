@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
@@ -22,14 +22,14 @@ const CLOSED_NEEDS_DATE = 'A won or lost deal needs a close date.'
 const number = (text: string) => text.replace(/[\s,$]/g, '')
 
 const fields = z.object({
-    name: z.string().trim().min(1, 'Name is required.'),
-    organization_id: z.string().min(1, 'Choose an organization.'),
-    main_contact_id: z.string(),
-    stage: z.enum(['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost']),
-    value: z.string().refine((v) => WHOLE.test(number(v)), 'Enter a whole number, 0 or more.'),
-    // Fixed, and so not checked, at Won and Lost
-    probability: z.string().optional(),
-    close_date: z.string(),
+  name: z.string().trim().min(1, 'Name is required.'),
+  organization_id: z.string().min(1, 'Choose an organization.'),
+  main_contact_id: z.string(),
+  stage: z.enum(['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost']),
+  value: z.string().refine((v) => WHOLE.test(number(v)), 'Enter a whole number, 0 or more.'),
+  // Fixed, and so not checked, at Won and Lost
+  probability: z.string().optional(),
+  close_date: z.string(),
 })
 
 /** When editing, a won or lost deal needs its close date. A new one left
@@ -61,23 +61,36 @@ type Props = {
 }
 
 function initial(deal?: Deal, initialStage: StageKey = 'new', organizationId?: number): Values {
-  const stage = deal?.stage ?? initialStage
+  if (!deal) {
+    return {
+      name: '',
+      organization_id: organizationId ? String(organizationId) : '',
+      main_contact_id: NONE,
+      stage: initialStage,
+      value: '',
+      probability: String(usualProbability(initialStage)),
+      close_date: '',
+    }
+  }
   return {
-    name: deal?.name ?? '',
+    name: deal.name,
     // A deal left with no organization asks for one (concern 4).
-    organization_id: deal ? (deal.organization ? String(deal.organization.id) : '') : organizationId ? String(organizationId) : '',
-    main_contact_id: deal?.main_contact ? String(deal.main_contact.id) : NONE,
-    stage,
-    value: deal ? String(deal.value) : '',
-    probability: String(deal?.probability ?? usualProbability(stage)),
-    close_date: deal?.close_date ?? '',
+    organization_id: deal.organization ? String(deal.organization.id) : '',
+    main_contact_id: deal.main_contact ? String(deal.main_contact.id) : NONE,
+    stage: deal.stage,
+    value: String(deal.value),
+    probability: String(deal.probability),
+    close_date: deal.close_date ?? '',
   }
 }
 
 export default function DealForm({ open, onOpenChange, deal, initialStage, organizationId, onSaved }: Props) {
   const schema = useMemo(() => makeSchema(!!deal), [deal])
-  const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial(deal, initialStage, organizationId) })
-  const { register, handleSubmit, formState, watch, reset, setError, setValue, getValues, control } = form
+  const form = useForm<Values>({
+    resolver: zodResolver(schema),
+    defaultValues: initial(deal, initialStage, organizationId),
+  })
+  const { register, handleSubmit, formState, reset, setError, setValue, getValues, control } = form
   const meta = useMeta()
   const organizations = useOrganizations()
   const contacts = useContacts()
@@ -103,8 +116,10 @@ export default function DealForm({ open, onOpenChange, deal, initialStage, organ
   const update = useUpdateDeal(deal?.id ?? 0, done)
   const saving = create.isPending || update.isPending
 
-  const stage = watch('stage')
-  const organizationValue = watch('organization_id')
+  const [stage, organizationValue, name, value, closeDate] = useWatch({
+    control,
+    name: ['stage', 'organization_id', 'name', 'value', 'close_date'],
+  })
   const closed = CLOSED_STAGES.includes(stage)
   const needsDate = closed && !!deal
 
@@ -131,7 +146,10 @@ export default function DealForm({ open, onOpenChange, deal, initialStage, organ
     if (deal && next === deal.stage) {
       setValue('probability', String(deal.probability), { shouldDirty: true, shouldValidate: true })
       if (dateBeforeToday.current !== null && current === meta.data?.today) {
-        setValue('close_date', dateBeforeToday.current, { shouldDirty: true, shouldValidate: !!formState.errors.close_date })
+        setValue('close_date', dateBeforeToday.current, {
+          shouldDirty: true,
+          shouldValidate: !!formState.errors.close_date,
+        })
       }
       dateBeforeToday.current = null
       return
@@ -165,21 +183,28 @@ export default function DealForm({ open, onOpenChange, deal, initialStage, organ
   })
 
   const errors = formState.errors
+  const errorOf = (field: keyof Values) => errors[field]?.message
   // When editing at Won and Lost, the close date is required too.
-  const required = [watch('name'), organizationValue, watch('value'), ...(needsDate ? [watch('close_date')] : [])]
+  const required = [name, organizationValue, value, ...(needsDate ? [closeDate] : [])]
   const missing = required.some((v) => !v?.trim())
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title={deal ? 'Edit deal' : 'New deal'}>
       <form onSubmit={submit} noValidate>
-        <Field id="deal-name" label="Name" required error={errors.name?.message}>
-          <input id="deal-name" className="input" aria-invalid={!!errors.name} aria-required="true" {...register('name')} />
+        <Field id="deal-name" label="Name" required error={errorOf('name')}>
+          <input
+            id="deal-name"
+            className="input"
+            aria-invalid={!!errors.name}
+            aria-required="true"
+            {...register('name')}
+          />
         </Field>
         <Field
           id="deal-organization"
           label="Organization"
           required
-          error={errors.organization_id?.message}
+          error={errorOf('organization_id')}
           hint={deal && !deal.organization ? 'This deal has no organization. Choose one to save it.' : undefined}
         >
           <Controller
@@ -197,7 +222,7 @@ export default function DealForm({ open, onOpenChange, deal, initialStage, organ
             )}
           />
         </Field>
-        <Field id="deal-contact" label="Main contact" error={errors.main_contact_id?.message}>
+        <Field id="deal-contact" label="Main contact" error={errorOf('main_contact_id')}>
           <Controller
             control={control}
             name="main_contact_id"
@@ -207,7 +232,7 @@ export default function DealForm({ open, onOpenChange, deal, initialStage, organ
           />
         </Field>
         <FieldRow>
-          <Field id="deal-stage" label="Stage" required error={errors.stage?.message}>
+          <Field id="deal-stage" label="Stage" required error={errorOf('stage')}>
             <Select
               id="deal-stage"
               value={stage}
@@ -215,7 +240,7 @@ export default function DealForm({ open, onOpenChange, deal, initialStage, organ
               options={STAGES.map((s) => ({ value: s.key, label: s.name }))}
             />
           </Field>
-          <Field id="deal-value" label="Value ($)" required error={errors.value?.message}>
+          <Field id="deal-value" label="Value ($)" required error={errorOf('value')}>
             <input
               id="deal-value"
               className="input num"
@@ -230,7 +255,7 @@ export default function DealForm({ open, onOpenChange, deal, initialStage, organ
           <Field
             id="deal-probability"
             label="Probability (%)"
-            error={errors.probability?.message}
+            error={errorOf('probability')}
             hint={closed ? `Fixed at ${usualProbability(stage)}% for ${stage === 'won' ? 'Won' : 'Lost'}.` : undefined}
           >
             <input
@@ -246,7 +271,7 @@ export default function DealForm({ open, onOpenChange, deal, initialStage, organ
             id="deal-close-date"
             label="Close date"
             required={needsDate}
-            error={errors.close_date?.message}
+            error={errorOf('close_date')}
             hint={closed && !deal ? 'Today if left empty.' : undefined}
           >
             <input id="deal-close-date" className="input num" type="date" {...register('close_date')} />

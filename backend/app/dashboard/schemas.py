@@ -3,9 +3,7 @@ from typing import Literal
 
 from app.activities.schemas import ActivityType, TimelineEntry
 from app.core.schemas import Model, Ref
-
-PeriodKey = Literal["qtd", "ytd", "last_quarter", "last_year"]
-FollowUpKey = Literal["week", "month", "quarter"]
+from app.dashboard.periods import FollowUpKey, PeriodKey
 
 
 class PeriodOut(Model):

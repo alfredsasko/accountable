@@ -102,9 +102,7 @@ def test_the_seed_command_wipes_and_refills_a_database_with_changes(make_client,
         text=True,
         check=True,
     )
-    assert result.stdout.strip() == (
-        "Sample data loaded: 25 organizations, 80 contacts, 140 deals, 350 activities."
-    )
+    assert result.stdout.strip() == ("Sample data loaded: 25 organizations, 80 contacts, 140 deals, 350 activities.")
     second = make_client(path, empty=False)
     names = [o["name"] for o in second.get("/api/organizations").json()]
     assert len(names) == 25

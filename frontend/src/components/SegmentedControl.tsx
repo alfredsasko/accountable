@@ -10,7 +10,13 @@ type Props<T extends string> = {
 }
 
 /** A row of choices where exactly one is on, as in mockup 4's period picker. */
-export default function SegmentedControl<T extends string>({ value, onValueChange, options, size = 'normal', ...aria }: Props<T>) {
+export default function SegmentedControl<T extends string>({
+  value,
+  onValueChange,
+  options,
+  size = 'normal',
+  ...aria
+}: Props<T>) {
   return (
     <ToggleGroup.Root
       type="single"

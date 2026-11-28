@@ -47,7 +47,13 @@ export default function PipelinePage() {
         <label className="search">
           <Search size={15} aria-hidden="true" />
           <span className="visually-hidden">Search deals</span>
-          <input className="input" type="search" placeholder="Search deals" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input
+            className="input"
+            type="search"
+            placeholder="Search deals"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </label>
         <button type="button" className="btn btn-primary" onClick={() => setAdding('new')}>
           <Plus size={15} aria-hidden="true" />
@@ -77,7 +83,12 @@ export default function PipelinePage() {
         </Loading>
       )}
 
-      <DealForm open={adding !== null} onOpenChange={(open) => !open && setAdding(null)} initialStage={adding ?? 'new'} onSaved={added} />
+      <DealForm
+        open={adding !== null}
+        onOpenChange={(open) => !open && setAdding(null)}
+        initialStage={adding ?? 'new'}
+        onSaved={added}
+      />
     </div>
   )
 }

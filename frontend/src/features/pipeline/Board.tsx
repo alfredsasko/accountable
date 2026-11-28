@@ -49,9 +49,15 @@ const stageOf = (id: UniqueIdentifier): StageKey | null =>
 /** The board, following dnd-kit's "multiple containers" pattern. */
 export default function Board({ board, query, today, onAdd }: Props) {
   const move = useMoveDeal()
-  const dealsById = useMemo(() => new Map(board.columns.flatMap((c) => c.deals.map((d) => [d.id, d] as const))), [board])
+  const dealsById = useMemo(
+    () => new Map(board.columns.flatMap((c) => c.deals.map((d) => [d.id, d] as const))),
+    [board],
+  )
   const shown = useMemo(
-    () => Object.fromEntries(board.columns.map((c) => [c.stage, c.deals.filter((d) => dealMatches(d, query)).map((d) => d.id)])) as Items,
+    () =>
+      Object.fromEntries(
+        board.columns.map((c) => [c.stage, c.deals.filter((d) => dealMatches(d, query)).map((d) => d.id)]),
+      ) as Items,
     [board, query],
   )
 
@@ -59,8 +65,6 @@ export default function Board({ board, query, today, onAdd }: Props) {
   // order comes from here rather than from the board.
   const [items, setItems] = useState<Items | null>(null)
   const [activeId, setActiveId] = useState<number | null>(null)
-  const itemsRef = useRef<Items | null>(null)
-  itemsRef.current = items
   const waitingFor = useRef<BoardData | null>(null)
   const lastOverId = useRef<UniqueIdentifier | null>(null)
   const current = items ?? shown
@@ -72,14 +76,11 @@ export default function Board({ board, query, today, onAdd }: Props) {
     }
   }, [board])
 
-  const findStage = useCallback(
-    (id: UniqueIdentifier, from: Items): StageKey | null => {
-      const column = stageOf(id)
-      if (column) return column
-      return (Object.keys(from) as StageKey[]).find((s) => from[s].includes(Number(id))) ?? null
-    },
-    [],
-  )
+  const findStage = useCallback((id: UniqueIdentifier, from: Items): StageKey | null => {
+    const column = stageOf(id)
+    if (column) return column
+    return (Object.keys(from) as StageKey[]).find((s) => from[s].includes(Number(id))) ?? null
+  }, [])
 
   const sensors = useSensors(
     // A click still opens the deal: dragging starts after 5px.
@@ -98,9 +99,8 @@ export default function Board({ board, query, today, onAdd }: Props) {
       let overId = getFirstCollision(hits, 'id')
       if (overId != null) {
         const column = stageOf(overId)
-        const working = itemsRef.current ?? shown
-        if (column && working[column].length > 0) {
-          const cards = args.droppableContainers.filter((c) => working[column].includes(Number(c.id)))
+        if (column && current[column].length > 0) {
+          const cards = args.droppableContainers.filter((c) => current[column].includes(Number(c.id)))
           overId = closestCenter({ ...args, droppableContainers: cards })[0]?.id ?? overId
         }
         lastOverId.current = overId
@@ -108,7 +108,7 @@ export default function Board({ board, query, today, onAdd }: Props) {
       }
       return lastOverId.current != null ? [{ id: lastOverId.current }] : []
     },
-    [shown],
+    [current],
   )
 
   const onDragStart = ({ active }: DragStartEvent) => {
@@ -142,20 +142,22 @@ export default function Board({ board, query, today, onAdd }: Props) {
     lastOverId.current = null
     const id = Number(active.id)
     const deal = dealsById.get(id)
-    const working = itemsRef.current ?? shown
-    const stage = findStage(active.id, working)
+    const stage = findStage(active.id, current)
     if (!deal || !over || !stage) {
       setItems(null)
       return
     }
-    let order = working[stage]
-    if (findStage(over.id, working) === stage) {
+    let order = current[stage]
+    if (findStage(over.id, current) === stage) {
       const from = order.indexOf(id)
       const to = order.indexOf(Number(over.id))
       if (to >= 0 && from !== to) order = arrayMove(order, from, to)
     }
     // The index counts all of the column's cards, even when a search hides some.
-    const all = board.columns.find((c) => c.stage === stage)!.deals.map((d) => d.id).filter((x) => x !== id)
+    const all = board.columns
+      .find((c) => c.stage === stage)!
+      .deals.map((d) => d.id)
+      .filter((x) => x !== id)
     const index = boardIndex(all, order, id)
     const place = placeOf(board, id)
     if (place && place.stage === stage && place.index === index) {
@@ -163,7 +165,7 @@ export default function Board({ board, query, today, onAdd }: Props) {
       return
     }
     waitingFor.current = board
-    setItems({ ...working, [stage]: order })
+    setItems({ ...current, [stage]: order })
     move.mutate({ deal, stage, index, today })
   }
 
@@ -174,13 +176,15 @@ export default function Board({ board, query, today, onAdd }: Props) {
 
   const name = (id: UniqueIdentifier) => dealsById.get(Number(id))?.name ?? 'The deal'
   const where = (id: UniqueIdentifier) => {
-    const stage = findStage(id, itemsRef.current ?? shown)
+    const stage = findStage(id, current)
     return stage ? stageName(stage) : 'the board'
   }
   const announcements: Announcements = {
     onDragStart: ({ active }) => `Picked up ${name(active.id)}.`,
-    onDragOver: ({ active, over }) => (over ? `${name(active.id)} is in ${where(over.id)}.` : `${name(active.id)} is outside the columns.`),
-    onDragEnd: ({ active, over }) => (over ? `${name(active.id)} dropped in ${where(over.id)}.` : `${name(active.id)} put back.`),
+    onDragOver: ({ active, over }) =>
+      over ? `${name(active.id)} is in ${where(over.id)}.` : `${name(active.id)} is outside the columns.`,
+    onDragEnd: ({ active, over }) =>
+      over ? `${name(active.id)} dropped in ${where(over.id)}.` : `${name(active.id)} put back.`,
     onDragCancel: ({ active }) => `Moving ${name(active.id)} was cancelled.`,
   }
 
@@ -217,4 +221,3 @@ export default function Board({ board, query, today, onAdd }: Props) {
     </DndContext>
   )
 }
-

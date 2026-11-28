@@ -10,7 +10,9 @@ afterEach(() => vi.unstubAllGlobals())
 
 function setup() {
   const calls = fakeFetch((method, _path, body) =>
-    method === 'POST' ? { status: 201, body: { id: 9, organization: null, ...(body as object) } } : { status: 200, body: DATA['["organizations"]'] },
+    method === 'POST'
+      ? { status: 201, body: { id: 9, organization: null, ...(body as object) } }
+      : { status: 200, body: DATA['["organizations"]'] },
   )
   const onOpenChange = vi.fn()
   renderWithApp(<ContactForm open onOpenChange={onOpenChange} />, { data: DATA })

@@ -80,7 +80,11 @@ export default function DealPage() {
                   <span className="num">{percent(d.probability)}</span>
                 ),
               },
-              { label: 'Expected revenue', value: <span className="num">{money(d.expected_revenue)}</span>, testId: 'deal-expected' },
+              {
+                label: 'Expected revenue',
+                value: <span className="num">{money(d.expected_revenue)}</span>,
+                testId: 'deal-expected',
+              },
               {
                 label: 'Close date',
                 testId: 'deal-close-date',
@@ -115,10 +119,15 @@ export default function DealPage() {
         </div>
       </div>
       {editing && <DealForm open onOpenChange={setEditing} deal={d} />}
-      <DeleteDeal deal={d} open={deleting} onOpenChange={setDeleting} onDeleted={() => {
+      <DeleteDeal
+        deal={d}
+        open={deleting}
+        onOpenChange={setDeleting}
+        onDeleted={() => {
           setDeleted(true)
           navigate('/deals')
-        }} />
+        }}
+      />
     </>
   )
 }

@@ -1,4 +1,3 @@
-
 def stage_changes(api, deal_id):
     return [e for e in api.get(f"/deals/{deal_id}/timeline") if e["kind"] == "stage_change"]
 
@@ -62,7 +61,9 @@ def test_links_to_missing_records_are_refused(api):
     org = api.org()
     body = api.post("/deals", {"name": "X", "organization_id": 999, "value": 1}, status=422)
     assert body["errors"] == {"organization_id": "That organization doesn't exist."}
-    body = api.post("/deals", {"name": "X", "organization_id": org["id"], "main_contact_id": 999, "value": 1}, status=422)
+    body = api.post(
+        "/deals", {"name": "X", "organization_id": org["id"], "main_contact_id": 999, "value": 1}, status=422
+    )
     assert body["errors"] == {"main_contact_id": "That contact doesn't exist."}
     deal = api.deal("Y", org["id"])
     assert api.patch(f"/deals/{deal['id']}", {"main_contact_id": 999}, status=422)["errors"] == {
@@ -187,9 +188,7 @@ def test_the_won_index_counts_only_this_quarters_cards(api):
     api.move(y["id"], "won", 3)  # after the last card shown
     assert column(api, "won") == ["Q1", "X", "Q2", "Y"]
     # In the full stage, Y sits just after Q2 and before the hidden older wins.
-    full = sorted(
-        (d for d in api.get("/deals") if d["stage"] == "won"), key=lambda d: d["position"]
-    )
+    full = sorted((d for d in api.get("/deals") if d["stage"] == "won"), key=lambda d: d["position"])
     names = [d["name"] for d in full]
     assert names.index("Y") == names.index("Q2") + 1
     assert names.index("Old 1") > names.index("Y")
@@ -224,7 +223,9 @@ def test_patch_with_a_stage_sets_the_close_date_and_customer(api):
     assert api.get(f"/contacts/{contact['id']}")["status"] == "customer"
     # A close date sent with the stage is kept.
     other = api.deal("Other", stage="negotiation")
-    assert api.patch(f"/deals/{other['id']}", {"stage": "lost", "close_date": "2026-11-18"})["close_date"] == "2026-11-18"
+    assert (
+        api.patch(f"/deals/{other['id']}", {"stage": "lost", "close_date": "2026-11-18"})["close_date"] == "2026-11-18"
+    )
 
 
 def test_a_won_or_lost_deal_keeps_a_close_date(api):
@@ -257,7 +258,10 @@ def test_an_edit_that_changes_the_stage_returns_its_effects(api):
     deal = api.deal("Acme renewal", stage="negotiation", main_contact_id=contact["id"])
     saved = api.patch(f"/deals/{deal['id']}", {"stage": "won"})
     assert saved["stage"] == "won"
-    assert saved["effects"] == {"close_date_set": True, "contact_now_customer": {"id": contact["id"], "name": "Jane Park"}}
+    assert saved["effects"] == {
+        "close_date_set": True,
+        "contact_now_customer": {"id": contact["id"], "name": "Jane Park"},
+    }
     # An edit with no stage change has no effects.
     renamed = api.patch(f"/deals/{deal['id']}", {"name": "Acme renewal 2027"})
     assert renamed["effects"] == {"close_date_set": False, "contact_now_customer": None}

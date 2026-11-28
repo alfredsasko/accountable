@@ -38,7 +38,12 @@ export default function Column({ column, deals, onAdd }: Props) {
           <span className={`${styles.count} num`} aria-label={`${column.count} deals`}>
             {column.count}
           </span>
-          <button type="button" className={styles.add} aria-label={`Add a deal at ${info.name}`} onClick={() => onAdd(column.stage)}>
+          <button
+            type="button"
+            className={styles.add}
+            aria-label={`Add a deal at ${info.name}`}
+            onClick={() => onAdd(column.stage)}
+          >
             <Plus size={14} aria-hidden="true" />
           </button>
         </div>

@@ -1,4 +1,4 @@
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import Dialog, { DialogActions } from '@/components/Dialog'
@@ -53,7 +53,8 @@ function initial(contact?: Contact, organizationId?: number): Values {
 
 export default function ContactForm({ open, onOpenChange, contact, organizationId, onSaved }: Props) {
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: initial(contact, organizationId) })
-  const { register, handleSubmit, formState, watch, reset, setError, control } = form
+  const { register, handleSubmit, formState, reset, setError, control } = form
+  const name = useWatch({ control, name: 'name' })
   const organizations = useOrganizations()
 
   useResetOnOpen(open, () => reset(initial(contact, organizationId)))
@@ -89,11 +90,23 @@ export default function ContactForm({ open, onOpenChange, contact, organizationI
     <Dialog open={open} onOpenChange={onOpenChange} title={contact ? 'Edit contact' : 'New contact'}>
       <form onSubmit={submit} noValidate>
         <Field id="contact-name" label="Name" required error={errors.name?.message}>
-          <input id="contact-name" className="input" aria-invalid={!!errors.name} aria-required="true" {...register('name')} />
+          <input
+            id="contact-name"
+            className="input"
+            aria-invalid={!!errors.name}
+            aria-required="true"
+            {...register('name')}
+          />
         </Field>
         <FieldRow>
           <Field id="contact-email" label="Email" error={errors.email?.message}>
-            <input id="contact-email" className="input" type="email" aria-invalid={!!errors.email} {...register('email')} />
+            <input
+              id="contact-email"
+              className="input"
+              type="email"
+              aria-invalid={!!errors.email}
+              {...register('email')}
+            />
           </Field>
           <Field id="contact-phone" label="Phone" error={errors.phone?.message}>
             <input id="contact-phone" className="input" type="tel" {...register('phone')} />
@@ -108,7 +121,12 @@ export default function ContactForm({ open, onOpenChange, contact, organizationI
               control={control}
               name="organization_id"
               render={({ field }) => (
-                <Select id="contact-organization" value={field.value} onValueChange={field.onChange} options={orgOptions} />
+                <Select
+                  id="contact-organization"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  options={orgOptions}
+                />
               )}
             />
           </Field>
@@ -131,7 +149,7 @@ export default function ContactForm({ open, onOpenChange, contact, organizationI
           <button type="button" className="btn btn-quiet" onClick={() => onOpenChange(false)}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={!watch('name')?.trim() || saving}>
+          <button type="submit" className="btn btn-primary" disabled={!name?.trim() || saving}>
             Save
           </button>
         </DialogActions>

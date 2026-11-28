@@ -13,19 +13,42 @@ type Deal = {
   main_contact: Ref | null
 }
 type Dash = {
-  follow_ups: { label: string; overdue: { description: string }[]; upcoming: { description: string; follow_up_date: string }[] }
+  follow_ups: {
+    label: string
+    overdue: { description: string }[]
+    upcoming: { description: string; follow_up_date: string }[]
+  }
 }
 
 const TODAY = '2026-11-19'
 const money = (n: number) => `$${n.toLocaleString('en-US')}`
 const OPEN = ['new', 'qualified', 'proposal', 'negotiation']
-const NAMES: Record<string, string> = { new: 'New', qualified: 'Qualified', proposal: 'Proposal', negotiation: 'Negotiation' }
+const NAMES: Record<string, string> = {
+  new: 'New',
+  qualified: 'Qualified',
+  proposal: 'Proposal',
+  negotiation: 'Negotiation',
+}
 
 const PERIODS = [
   { key: 'qtd', label: 'Quarter to date', start: '2026-10-01', end: TODAY, axisEnd: '2026-12-31', bucket: 'week' },
   { key: 'ytd', label: 'Year to date', start: '2026-01-01', end: TODAY, axisEnd: '2026-12-31', bucket: 'month' },
-  { key: 'last_quarter', label: 'Last quarter', start: '2026-07-01', end: '2026-09-30', axisEnd: '2026-09-30', bucket: 'week' },
-  { key: 'last_year', label: 'Last year', start: '2025-01-01', end: '2025-12-31', axisEnd: '2025-12-31', bucket: 'month' },
+  {
+    key: 'last_quarter',
+    label: 'Last quarter',
+    start: '2026-07-01',
+    end: '2026-09-30',
+    axisEnd: '2026-09-30',
+    bucket: 'week',
+  },
+  {
+    key: 'last_year',
+    label: 'Last year',
+    start: '2025-01-01',
+    end: '2025-12-31',
+    axisEnd: '2025-12-31',
+    bucket: 'month',
+  },
 ] as const
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
@@ -50,7 +73,10 @@ function bucketStarts(start: string, axisEnd: string, kind: 'week' | 'month'): s
 
 const section = (page: Page, name: string) => page.getByRole('region', { name })
 
-test('the won figures match the deals for each period, with a point or bar for each bucket up to today', async ({ page, api }) => {
+test('the won figures match the deals for each period, with a point or bar for each bucket up to today', async ({
+  page,
+  api,
+}) => {
   const deals = await getJson<Deal[]>(api, 'deals')
   await page.goto('/')
   for (const period of PERIODS) {
@@ -69,15 +95,22 @@ test('the won figures match the deals for each period, with a point or bar for e
     // One axis label per bucket, running to the end of the period
     const starts = bucketStarts(period.start, period.axisEnd, period.bucket)
     const labels = starts.map((s) => (period.bucket === 'week' ? s.slice(5) : s.slice(0, 7)))
-    const ticks = page.getByTestId('deals-chart').locator('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value')
+    const ticks = page
+      .getByTestId('deals-chart')
+      .locator('.recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value')
     await expect(ticks, period.key).toHaveText(labels)
     // A bar for each bucket up to today that has a win
     const upToToday = starts.filter((s) => s <= TODAY)
     const ends = [...starts.slice(1).map((s) => addDays(s, -1)), period.axisEnd]
     const withWins = upToToday.filter((s, i) => won.some((d) => d.close_date! >= s && d.close_date! <= ends[i])).length
-    await expect(page.getByTestId('deals-chart').locator('.recharts-bar-rectangle path.recharts-rectangle'), period.key).toHaveCount(withWins)
+    await expect(
+      page.getByTestId('deals-chart').locator('.recharts-bar-rectangle path.recharts-rectangle'),
+      period.key,
+    ).toHaveCount(withWins)
     // The line ends at today, labeled with the running total
-    await expect(page.getByTestId('revenue-chart'), period.key).toContainText(money(won.reduce((s, d) => s + d.value, 0)))
+    await expect(page.getByTestId('revenue-chart'), period.key).toContainText(
+      money(won.reduce((s, d) => s + d.value, 0)),
+    )
   }
 })
 
@@ -134,7 +167,9 @@ test('the follow-up due today shows "Today"', async ({ page, api }) => {
 test('marking a deal won on its page changes the dashboard and makes the contact a customer', async ({ page, api }) => {
   const contacts = await getJson<{ id: number; status: string }[]>(api, 'contacts')
   const leads = new Set(contacts.filter((c) => c.status !== 'customer').map((c) => c.id))
-  const deal = (await getJson<Deal[]>(api, 'deals')).find((d) => OPEN.includes(d.stage) && d.main_contact && leads.has(d.main_contact.id))!
+  const deal = (await getJson<Deal[]>(api, 'deals')).find(
+    (d) => OPEN.includes(d.stage) && d.main_contact && leads.has(d.main_contact.id),
+  )!
   await page.goto('/')
   const revenue = Number((await page.getByTestId('revenue-won').innerText()).replace(/[$,]/g, ''))
   const won = Number(await page.getByTestId('deals-won').innerText())

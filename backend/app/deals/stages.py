@@ -1,8 +1,11 @@
 """Stages and the figures worked out from a deal. Pure functions, no database."""
 
 from datetime import date
+from typing import Literal
 
-STAGES = ["new", "qualified", "proposal", "negotiation", "won", "lost"]
+Stage = Literal["new", "qualified", "proposal", "negotiation", "won", "lost"]
+
+STAGES: list[Stage] = ["new", "qualified", "proposal", "negotiation", "won", "lost"]
 OPEN_STAGES = ["new", "qualified", "proposal", "negotiation"]
 CLOSED_STAGES = ["won", "lost"]
 

@@ -1,4 +1,5 @@
 from datetime import date
+from itertools import pairwise
 
 import pytest
 
@@ -64,7 +65,7 @@ def test_week_buckets_run_monday_to_sunday_cut_at_the_edges():
     for week in weeks[:-1]:
         assert week.end.weekday() == 6
     # Back to back with no gaps
-    for a, b in zip(weeks, weeks[1:]):
+    for a, b in pairwise(weeks):
         assert (b.start - a.end).days == 1
 
 

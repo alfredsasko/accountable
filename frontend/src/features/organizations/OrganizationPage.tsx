@@ -119,10 +119,15 @@ export default function OrganizationPage() {
         </Panel>
       </div>
       {editing && <OrganizationForm open onOpenChange={setEditing} organization={o} />}
-      <DeleteOrganization organization={o} open={deleting} onOpenChange={setDeleting} onDeleted={() => {
+      <DeleteOrganization
+        organization={o}
+        open={deleting}
+        onOpenChange={setDeleting}
+        onDeleted={() => {
           setDeleted(true)
           navigate('/organizations')
-        }} />
+        }}
+      />
     </>
   )
 }

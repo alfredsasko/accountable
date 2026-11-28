@@ -76,6 +76,9 @@ export default function DealCard({ deal }: { deal: Deal }) {
       className={`${styles.card} ${isDragging ? styles.gap : ''}`}
       data-deal-id={deal.id}
       {...attributes}
+      // dnd-kit's attributes set these too; stated here so the card's role is plain to see.
+      role="button"
+      tabIndex={0}
       {...listeners}
       onKeyDown={onKeyDown}
       onClick={open}

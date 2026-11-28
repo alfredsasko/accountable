@@ -95,7 +95,12 @@ function OpenToday({ data }: { data: Dashboard }) {
             </>
           }
         />
-        <Tile label="Expected revenue" value={money(data.open.expected_revenue)} testId="open-expected" note="Value × probability of close" />
+        <Tile
+          label="Expected revenue"
+          value={money(data.open.expected_revenue)}
+          testId="open-expected"
+          note="Value × probability of close"
+        />
       </div>
       <Funnel funnel={data.funnel} />
     </>
@@ -134,7 +139,11 @@ export default function DashboardPage() {
 
   return (
     <div className={styles.page}>
-      {meta.data ? <Greeting today={meta.data.today} /> : <Skeleton height={70} width={320} style={{ margin: '8px 0 24px' }} />}
+      {meta.data ? (
+        <Greeting today={meta.data.today} />
+      ) : (
+        <Skeleton height={70} width={320} style={{ margin: '8px 0 24px' }} />
+      )}
       {data ? (
         <div className={styles.dash}>
           <div className={styles.col}>

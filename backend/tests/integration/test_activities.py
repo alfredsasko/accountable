@@ -45,8 +45,12 @@ def test_it_needs_a_description_and_one_contact_or_deal(api):
 def test_done_needs_a_follow_up_date_and_can_be_undone(api):
     contact = api.contact()
     message = {"follow_up_done": "Add a follow-up date before marking it done."}
-    assert api.post("/activities", {"description": "x", "contact_id": contact["id"], "follow_up_done": True},
-                    status=422)["errors"] == message
+    assert (
+        api.post("/activities", {"description": "x", "contact_id": contact["id"], "follow_up_done": True}, status=422)[
+            "errors"
+        ]
+        == message
+    )
 
     plain = api.activity("No follow-up", contact_id=contact["id"])
     assert api.patch(f"/activities/{plain['id']}", {"follow_up_done": True}, status=422)["errors"] == message

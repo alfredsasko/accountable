@@ -154,7 +154,13 @@ describe('DealForm', () => {
   })
 
   it("puts back the deal's own close date and probability when the stage returns to it", async () => {
-    const won: Deal = { ...ORPHAN, organization: { id: 1, name: 'Acme' }, stage: 'won', probability: 100, close_date: '2026-08-01' }
+    const won: Deal = {
+      ...ORPHAN,
+      organization: { id: 1, name: 'Acme' },
+      stage: 'won',
+      probability: 100,
+      close_date: '2026-08-01',
+    }
     const { calls } = setup({ deal: won })
     await choose('Stage', 'Lost')
     expect(closeDate()).toHaveValue('2026-11-19')
@@ -184,7 +190,10 @@ describe('DealForm', () => {
   })
 
   it('gives no message for an edit that keeps the stage', async () => {
-    const { calls } = setup({ deal: { ...ORPHAN, organization: { id: 1, name: 'Acme' } } }, { effects: { close_date_set: false, contact_now_customer: null } })
+    const { calls } = setup(
+      { deal: { ...ORPHAN, organization: { id: 1, name: 'Acme' } } },
+      { effects: { close_date_set: false, contact_now_customer: null } },
+    )
     await userEvent.type(field('Name'), ' 2')
     await userEvent.click(save())
     await waitFor(() => expect(calls.length).toBe(1))
@@ -192,7 +201,13 @@ describe('DealForm', () => {
   })
 
   it("can't save a won or lost deal with its close date cleared", async () => {
-    const won: Deal = { ...ORPHAN, organization: { id: 1, name: 'Acme' }, stage: 'won', probability: 100, close_date: '2026-11-10' }
+    const won: Deal = {
+      ...ORPHAN,
+      organization: { id: 1, name: 'Acme' },
+      stage: 'won',
+      probability: 100,
+      close_date: '2026-11-10',
+    }
     const { calls } = setup({ deal: won })
     expect(save()).toBeEnabled()
     await userEvent.clear(closeDate())
@@ -229,12 +244,11 @@ describe('DealForm', () => {
     await choose('Organization', 'Acme')
     await userEvent.click(screen.getByRole('combobox', { name: 'Main contact' }))
     const listbox = await screen.findByRole('listbox')
-    expect(within(listbox).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'No main contact',
-      'Zoe Acme',
-      'Adam Globex',
-      'Ben Nobody',
-    ])
+    expect(
+      within(listbox)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['No main contact', 'Zoe Acme', 'Adam Globex', 'Ben Nobody'])
     expect(listbox).toHaveTextContent('Acme contacts')
   })
 

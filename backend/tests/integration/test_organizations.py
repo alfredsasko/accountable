@@ -15,9 +15,7 @@ def test_create_read_and_update(api):
 
 
 def test_the_name_is_required(api):
-    assert api.post("/organizations", {"website": "x.example"}, status=422) == {
-        "errors": {"name": "Name is required."}
-    }
+    assert api.post("/organizations", {"website": "x.example"}, status=422) == {"errors": {"name": "Name is required."}}
     assert api.post("/organizations", {"name": "   "}, status=422) == {"errors": {"name": "Name is required."}}
     org = api.org()
     assert api.patch(f"/organizations/{org['id']}", {"name": None}, status=422) == {
