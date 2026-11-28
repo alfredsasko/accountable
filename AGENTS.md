@@ -39,4 +39,10 @@ All three always run, so one run shows every failure. The run ends with four tab
 
 Run `npm run check` before you call a piece of work done.
 
+## Hooks
+
+- Git pre-commit (lefthook): formats the staged files, then runs lint, types and gitleaks. No tests
+- Claude Code, end of turn: runs `npm run check:quick` when the working tree has changes and sends failures back once
+- Claude Code: blocks edits to `.env` and any shell command that names it. The user edits `.env`
+
 Update `docs/STATUS.md` when you finish a piece of work. When a change alters what the product does, update `docs/spec.md` to match.

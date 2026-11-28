@@ -10,6 +10,30 @@
       "Bash(git push *)"
     ]
   },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/protect-env.mjs\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/hooks/check-on-stop.mjs",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  },
   "enabledPlugins": {
     "frontend-design@anthropic-plugin-directory": true
   }

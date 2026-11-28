@@ -16,7 +16,7 @@ Commands are npm scripts in a `package.json` at the repo root, with `frontend/` 
 - `npm run seed` resets the database to the sample data
 - `npm run check` runs the code checks and `npm test`; `npm run check:quick` skips the end-to-end tests; `npm run format` fixes the formatting
 
-Code checks: Prettier and ESLint for the frontend, ruff for the backend, tsc and ty for types, gitleaks for secrets. ESLint parses with TypeScript 6 (installed at the repo root) because typescript-eslint doesn't support TypeScript 7 yet; the frontend itself builds and type-checks with TypeScript 7.
+Code checks: Prettier and ESLint for the frontend, ruff for the backend, tsc and ty for types, gitleaks for secrets. lefthook runs the git pre-commit hook; Claude Code's hooks are set in `.claude/settings.json`. ESLint parses with TypeScript 6 (installed at the repo root) because typescript-eslint doesn't support TypeScript 7 yet; the frontend itself builds and type-checks with TypeScript 7.
 
 `docs/STATUS.md` says how to run the app. `README.md` is the course's own guide, so leave it as it is.
 

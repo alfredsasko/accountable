@@ -562,6 +562,12 @@ Dates are `YYYY-MM-DD`. Times are ISO 8601 in UTC, ending in `Z`. Stages, status
 
 The secret check needs [gitleaks](https://github.com/gitleaks/gitleaks) installed.
 
+**Hooks:**
+
+- **Git pre-commit (lefthook, `lefthook.yml`):** `npm install` installs it. It formats the staged files with Prettier and ruff format and stages the fixes, then runs ESLint and ruff check on the staged files, the type checks on the whole project, and gitleaks on the staged changes. It skips the tests so a commit stays quick, about 2 seconds. It refuses every commit if gitleaks isn't installed, and says how to install it.
+- **Coding agent, end of turn (`scripts/hooks/check-on-stop.mjs`):** when Claude Code finishes a turn with changes in the working tree, it runs `npm run check:quick` and sends any failure back to the agent to fix. It blocks once per turn, then lets the agent stop.
+- **Coding agent, `.env` (`scripts/hooks/protect-env.mjs`):** Claude Code can't edit a file named `.env`, or run any shell command that names it. `.env.example` is allowed.
+
 ### 3.6 Tests
 
 - **Backend (pytest, `backend/tests/`):** unit tests of the pure rules (stages, periods, figures, the sample data), and integration tests of each area through the API on a real SQLite file.

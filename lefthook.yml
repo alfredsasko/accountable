@@ -1,0 +1,45 @@
+# Git hooks, installed by `npm install` (the `prepare` script).
+# The pre-commit hook formats the staged files, then runs lint, types and
+# gitleaks side by side. The tests are left to `npm run check` and CI, so that
+# a commit stays quick. `git commit --no-verify` skips it.
+pre-commit:
+  jobs:
+    - name: format
+      group:
+        jobs:
+          - name: prettier
+            glob:
+              - 'frontend/**'
+              - 'e2e/**'
+              - 'scripts/**'
+              - 'playwright.config.ts'
+              - 'eslint.config.mjs'
+              - '.prettierrc.json'
+            run: npx prettier --write --ignore-unknown {staged_files}
+            stage_fixed: true
+          - name: ruff format
+            glob: 'backend/**/*.py'
+            run: uv run ruff format {staged_files}
+            stage_fixed: true
+
+    - name: checks
+      group:
+        parallel: true
+        jobs:
+          - name: eslint
+            glob: '*.{ts,tsx,js,mjs}'
+            run: npx eslint --max-warnings 0 --no-warn-ignored {staged_files}
+          - name: ruff check
+            glob: 'backend/**/*.py'
+            run: uv run ruff check {staged_files}
+          # Types are checked across the whole project, because a change in one
+          # file can break the types of another.
+          - name: types
+            run: npm run --silent check:types
+          - name: gitleaks
+            run: |
+              if ! command -v gitleaks >/dev/null 2>&1; then
+                echo "gitleaks is not installed. Install it from https://github.com/gitleaks/gitleaks#installing, then commit again."
+                exit 1
+              fi
+              gitleaks git --pre-commit --staged --no-banner --redact --verbose
