@@ -1,0 +1,33 @@
+.field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: var(--s4);
+  min-width: 0;
+}
+
+.label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.required {
+  color: var(--raspberry-text);
+  margin-left: 3px;
+}
+
+.error {
+  color: var(--raspberry-text);
+  font-size: var(--text-small);
+  font-weight: 500;
+}
+
+.hint {
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s4);
+}

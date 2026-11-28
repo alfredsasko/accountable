@@ -1,0 +1,28 @@
+/* The board always fits the window; each column scrolls on its own. */
+.page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 44px);
+  min-height: 680px;
+}
+
+.skeletonStrip {
+  margin-bottom: 12px;
+}
+
+.skeletonBoard {
+  display: flex;
+  gap: 8px;
+  height: calc(100vh - 44px - 48px - 82px);
+  min-height: 520px;
+}
+
+.skeletonColumn {
+  flex: 1 1 0;
+  min-width: 150px;
+  border-radius: var(--radius-panel);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

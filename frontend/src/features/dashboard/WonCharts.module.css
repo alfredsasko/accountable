@@ -1,0 +1,18 @@
+.chart {
+  width: 100%;
+  min-width: 0;
+}
+
+.endLabel {
+  font: 600 12px var(--mono);
+  fill: var(--ink);
+}
+
+.tip {
+  background: var(--ink);
+  color: #ffffff;
+  font-size: var(--text-small);
+  line-height: 1.5;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+}

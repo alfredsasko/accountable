@@ -1,0 +1,9 @@
+/* Six columns sharing the width. If the screen is too narrow, the board scrolls sideways. */
+.board {
+  flex: 1;
+  min-height: 520px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  font-size: var(--text-board);
+}

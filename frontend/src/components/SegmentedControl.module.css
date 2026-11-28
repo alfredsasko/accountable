@@ -1,0 +1,32 @@
+.root {
+  display: inline-flex;
+  background: var(--seg);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.item {
+  border: 0;
+  background: transparent;
+  font: 500 13px var(--sans);
+  color: var(--ink-muted);
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+
+.item:hover {
+  color: var(--ink);
+}
+
+.item[data-state='on'] {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.small .item {
+  font-size: var(--text-small);
+  padding: 5px 10px;
+}

@@ -1,0 +1,49 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 32px;
+  margin-bottom: var(--s4);
+}
+
+.title {
+  font-size: var(--text-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chip {
+  flex: none;
+  font-size: var(--text-small);
+  font-weight: 500;
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 5px 9px;
+  color: var(--ink-muted);
+  line-height: normal;
+  white-space: nowrap;
+}
+
+.actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Header controls are 32px tall, as in mockup 4 */
+.actions :global(.btn) {
+  height: 32px;
+  padding: 0 12px;
+}
+
+.actions :global(.search) {
+  width: 220px;
+}
+
+.actions :global(.search .input) {
+  height: 32px;
+}

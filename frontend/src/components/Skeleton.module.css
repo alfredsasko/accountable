@@ -1,0 +1,27 @@
+.block {
+  border-radius: 6px;
+  background: var(--grid);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.panel {
+  border-radius: var(--radius-panel);
+  background: var(--panel);
+  position: relative;
+  overflow: hidden;
+}
+
+.panel::after {
+  content: '';
+  position: absolute;
+  inset: 20px;
+  border-radius: 6px;
+  background: var(--tint);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
