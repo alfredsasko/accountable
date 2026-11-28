@@ -1,0 +1,60 @@
+# Runs gitleaks, then `npm run check` (the checks and all three test suites), on
+# every push to any branch. No secrets are needed.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GITLEAKS_VERSION: 8.30.1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # gitleaks scans the whole git history.
+          fetch-depth: 0
+
+      # gitleaks runs first, so a leaked secret fails the run straight away.
+      - name: Install gitleaks
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/bin" gitleaks
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Scan for secrets
+        run: |
+          gitleaks git --no-banner --redact --verbose
+          gitleaks dir --no-banner --redact --verbose
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # No version given, so it installs the latest uv. uv installs Python from
+      # .python-version by itself.
+      - uses: astral-sh/setup-uv@v10.4.0
+
+      - name: Install packages
+        run: npm ci
+
+      # Playwright uses the Google Chrome that comes with GitHub's runner
+      # (channel 'chrome' in playwright.config.ts), so no browser is downloaded.
+      - name: npm run check
+        run: npm run check
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14

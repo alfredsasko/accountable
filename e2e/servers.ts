@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process'
 import path from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
-import { API_PORT, NOW, WEB_PORT } from '../playwright.config'
+import { API_PORT, BUILT, NOW, WEB_PORT } from '../playwright.config'
 
 export type Servers = { apiUrl: string; webUrl: string; stop: () => Promise<void> }
 
@@ -18,11 +18,14 @@ export async function startServers(index: number): Promise<Servers> {
     { env: { ...process.env, ACCOUNTABLE_DB: `data/e2e-${index}.db`, ACCOUNTABLE_NOW: NOW, ACCOUNTABLE_TEST: '1' } },
     /Application startup complete/,
   )
-  // Vite allows one dev server per project unless the lock is bypassed, and each
-  // server gets its own cache so they don't rebuild the same files at once.
+  // In CI, `vite preview` serves the app built by e2e/build.ts, with the same
+  // proxy to the API. Otherwise it's the dev server: Vite allows one per project
+  // unless the lock is bypassed, and each gets its own cache so they don't
+  // rebuild the same files at once.
+  const vite = path.resolve('node_modules/vite/bin/vite.js')
   const web = await start(
     process.execPath,
-    [path.resolve('node_modules/vite/bin/vite.js'), '--mode', 'e2e', '--bypass-lock'],
+    BUILT ? [vite, 'preview', '--port', String(webPort)] : [vite, '--mode', 'e2e', '--bypass-lock'],
     {
       cwd: 'frontend',
       env: {

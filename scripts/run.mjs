@@ -26,6 +26,11 @@ const MODES = {
 
 const MIN_COVERAGE = 80
 
+// CI's runners have 4 cores, too few to run the suites side by side: everything
+// slows down and the end-to-end tests' one-second load check fails. So in CI
+// the suites run one after another. Locally they run side by side.
+const IN_TURN = !!process.env.CI
+
 // Each suite's summary line(s), where the test counts are.
 const SUMMARIES = {
   backend: /^=+ .* in [\d.]+s\b.*$/gm,
@@ -61,6 +66,13 @@ function run({ name, script }) {
       resolve({ name, script, started, code: code ?? 1, ms: Date.now() - started, output })
     })
   })
+}
+
+/** Runs the steps one after another, each even if an earlier one failed. */
+async function runInTurn(steps) {
+  const results = []
+  for (const step of steps) results.push(await run(step))
+  return results
 }
 
 /** Passed, failed and skipped tests, from a suite's summary lines. */
@@ -161,12 +173,13 @@ function testsTable(tests) {
     all[i]?.skipped ?? '-',
     `npm run ${result.script}`,
   ])
-  // The suites run side by side, so the total time is the slowest suite's.
+  // Side by side, the total time is the slowest suite's; in turn, their sum.
   const total = (key) => (all.every(Boolean) ? all.reduce((sum, n) => sum + n[key], 0) : '-')
-  const slowest = Math.max(...tests.map((result) => result.ms))
+  const times = tests.map((result) => result.ms)
+  const ms = IN_TURN ? times.reduce((sum, t) => sum + t, 0) : Math.max(...times)
   rows.push([
     'total',
-    hms(slowest),
+    hms(ms),
     passedAll(tests) ? 'pass' : 'fail',
     total('passed'),
     total('failed'),
@@ -200,7 +213,7 @@ if (!mode) {
 // once would write the same build info file.
 const started = Date.now()
 const checks = await Promise.all(mode.checks.map(run))
-const tests = await Promise.all(mode.tests.map(run))
+const tests = IN_TURN ? await runInTurn(mode.tests) : await Promise.all(mode.tests.map(run))
 const totalTime = hms(Date.now() - started)
 
 console.log('\nSummary:')

@@ -44,5 +44,6 @@ Run `npm run check` before you call a piece of work done.
 - Git pre-commit (lefthook): formats the staged files, then runs lint, types and gitleaks. No tests
 - Claude Code, end of turn: runs `npm run check:quick` when the working tree has changes and sends failures back once
 - Claude Code: blocks edits to `.env` and any shell command that names it. The user edits `.env`
+- GitHub Actions (`.github/workflows/ci.yml`): on every push, gitleaks first, then `npm run check`. A failed run uploads the Playwright report. With `CI` set, the test suites run one after another, Playwright uses 2 workers, and the end-to-end tests run against the built app (`vite build` once, then `vite preview` per worker) instead of the dev server, because GitHub's 4-core runner is much slower than the local machine
 
 Update `docs/STATUS.md` when you finish a piece of work. When a change alters what the product does, update `docs/spec.md` to match.
