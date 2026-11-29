@@ -52,6 +52,14 @@
   - **Fixed: the one-second load check still failed in CI** (dashboard in 1.1 to 1.45 s). The CI trace showed the API answering in 5 to 26 ms, but only after 800 to 1050 ms spent loading the 147 separate files the Vite dev server sends for the dashboard. As is usual in CI, the end-to-end tests there now run against the built app: `e2e/build.ts` runs `vite build` once (Playwright's `globalSetup`), and each worker serves it with `vite preview`, which keeps the same proxy to the API. The 1 s limit is unchanged, and CI now also proves the production build works. The CI way, `npm run check` passed on 4 cores in 1:28 (end-to-end 38 s, against 1:22 with the dev server), and the end-to-end suite also passed on 2 cores. Locally the tests still use the dev server.
 - **Next:** resolve the merge with `main`, then the user's own pass in Chrome and sign-off (success criterion 8).
 
+## Dark mode (branch `dark-mode`)
+
+- **Plan: intent agreed.** `docs/changes/dark-mode/intent.md`: a toggle at the bottom of the sidebar, dark surfaces from the brand skill, the choice kept in local storage and applied before the page draws, and light mode unchanged.
+- **Design: spec updated.** `docs/spec.md` now describes the product with dark mode (sections 1.1, 2.1 to 2.4, 3.1, 3.2, 3.6, 4 and 5). The color table has a Light and a Dark column.
+  - **Agreed: the dark palette.** `ink-muted` `#8FA7AE`, `cerulean-text` `#5BBFE0`, `raspberry-text` `#F47A96`, and the Lost grey `#3A5560` with Sea Mist text. All text passes 4.5:1 on the dark page and on black panels. The weakest pair is Sea Mist on the Lost grey, at about 5.5:1.
+  - **Agreed: the other design choices.** `cerulean-text` and `raspberry-text` split into `-text` and `-fill` tokens, because the dark text shade is too light to sit behind white text. Lead status and quiet fills share the Lost grey (`quiet` token), so Lead doesn't look like Won. In dark mode the Won column tint is Sea Mist at 8% and Lost is the grey at 30%, which are starting values to check on the screenshots. The toggle shows the mode it switches to ("Dark" with a moon, "Light" with a sun). The sidebar stays Midnight.
+- **Next:** write `docs/changes/dark-mode/plan.md`.
+
 ## Ideas for later
 
 - **Dashboard:** remove the "Good afternoon" message, it adds no value and pushes the insights below the fold.

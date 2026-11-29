@@ -19,7 +19,8 @@ It's built to grow into a wider business system later. Today it covers sales onl
 ### 1.1 Who and where
 
 - **User:** one salesperson, using Google Chrome on their own computer.
-- **Screens:** laptop and desktop, designed at 1440×900 and working down to 1280×800. Light mode only.
+- **Screens:** laptop and desktop, designed at 1440×900 and working down to 1280×800.
+- **Light and dark mode:** light by default. A toggle on every page switches to dark and back (section 2.2). The choice is remembered in this browser, not in the data, and the saved mode is in place before the page draws, so there's no light flash on load.
 - **Runs locally:** no internet needed. Data lives in a SQLite file.
 - **Saving:** every change saves as it's made, with no Save-all button. Changes survive a refresh and a restart.
 
@@ -233,25 +234,33 @@ The brand is set out in the `brand` skill (`.claude/skills/brand/`). This sectio
 
 **Colors**
 
-| Token | Value | Use |
-|---|---|---|
-| `page` | `#F0F4F5` | Page background |
-| `panel` | `#FFFFFF` | Panels, cards, dialogs and tables |
-| `ink` | Midnight `#073B4C` | Text and headings |
-| `ink-muted` | `#4F6D77` | Labels and secondary text. Passes small-text contrast on both backgrounds |
-| `sea-green` | `#06D6A0`, Midnight text | Main buttons, active navigation, the revenue chart |
-| `sea-green-text` | `#05775A` | Sea Green as text or links |
-| `marigold` | `#FFC145`, Midnight text | Qualified stage and status |
-| `marigold-text` | `#8A5D00` | Marigold as text |
-| `coral` | `#F78C6B`, Midnight text | Proposal stage |
-| `coral-text` | `#B44A2A` | Coral as text |
-| `cerulean` | `#118AB2`, white text at 16px bold or larger | Negotiation stage |
-| `cerulean-text` | `#0B6E8F` | Cerulean as text, and as a fill behind small white text |
-| `raspberry` | `#EF476F` | Alerts: Late, Overdue |
-| `raspberry-text` | `#C42850` | Alert text, and the fill of Delete buttons behind white text |
-| `sea-mist` | `#CDD8DB`, Midnight text | Lost stage, Lead status, quiet fills |
+Every color is a token, defined once for each mode. Light mode is the default.
 
-Cerulean and Raspberry are too light behind small white text (below the 4.5:1 contrast that small text needs), so small text and buttons use their darker `-text` shades.
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `page` | `#F0F4F5` | `#04232E` | Page background, and the fill of inputs |
+| `panel` | `#FFFFFF` | `#000000` | Panels, cards, dialogs and tables |
+| `ink` | Midnight `#073B4C` | Sea Mist `#CDD8DB` | Text and headings |
+| `ink-muted` | `#4F6D77` | `#8FA7AE` | Labels and secondary text |
+| `sea-green` | `#06D6A0`, Midnight text | same | Main buttons, active navigation, the revenue chart tint |
+| `sea-green-text` | `#05775A` | `#06D6A0` | Sea Green as text or links, and the revenue line |
+| `marigold` | `#FFC145`, Midnight text | same | Qualified stage and status |
+| `marigold-text` | `#8A5D00` | `#FFC145` | Marigold as text |
+| `coral` | `#F78C6B`, Midnight text | same | Proposal stage |
+| `coral-text` | `#B44A2A` | `#F78C6B` | Coral as text |
+| `cerulean` | `#118AB2`, white text at 16px bold or larger | same | Negotiation stage |
+| `cerulean-text` | `#0B6E8F` | `#5BBFE0` | Cerulean as text |
+| `cerulean-fill` | `#0B6E8F`, white text | same | Cerulean behind small white text |
+| `raspberry` | `#EF476F` | same | Alerts: Late, Overdue |
+| `raspberry-text` | `#C42850` | `#F47A96` | Alert text |
+| `raspberry-fill` | `#C42850`, white text | same | Delete buttons |
+| `won` | Midnight `#073B4C`, white text | Sea Mist `#CDD8DB`, Midnight text | Won stage, the Deals won bars |
+| `quiet` | Sea Mist `#CDD8DB`, Midnight text | `#3A5560`, Sea Mist text | Lost stage, Lead status, quiet fills |
+
+- **Contrast:** text meets 4.5:1 in both modes, on the page and on panels. In dark mode the `-text` shades are lighter, so they still read on the dark page and black panels. The weakest pair in dark mode is Sea Mist text on the `quiet` grey, at about 5.5:1.
+- **Fills don't change:** the colored fills and the text on them are the same in both modes. The two exceptions are `won` and `quiet`. Midnight would vanish on the dark page, so Won turns Sea Mist, and Lost and Lead move to a darker grey, so Won and Lost stay distinct.
+- **Small white text:** Cerulean and Raspberry are too light behind it (below 4.5:1), so small text and buttons on those colors use the darker `-fill` shades.
+- **The sidebar** stays Midnight in both modes.
 
 **Stage colors.** The four open stages follow the brand's order for things side by side. Raspberry is kept for alerts, so it's never a stage color.
 
@@ -261,23 +270,23 @@ Cerulean and Raspberry are too light behind small white text (below the 4.5:1 co
 | Qualified | Marigold | Midnight |
 | Proposal | Coral | Midnight |
 | Negotiation | Cerulean | White |
-| Won | Midnight | White |
-| Lost | Sea Mist | Midnight |
+| Won | `won`: Midnight, or Sea Mist in dark mode | White, or Midnight in dark mode |
+| Lost | `quiet`: Sea Mist, or `#3A5560` in dark mode | Midnight, or Sea Mist in dark mode |
 
-**Contact status colors.** Lead is Sea Mist, Qualified is Marigold, Customer is Sea Green.
+**Contact status colors.** Lead is `quiet`, Qualified is Marigold, Customer is Sea Green.
 
-**Charts**
+**Charts** follow the mode, tooltips included.
 
 - **Revenue won:** a line in `sea-green-text`, 2.5px wide, over a flat Sea Green tint with no gradient.
-- **Deals won:** Midnight bars.
+- **Deals won:** bars in `won`: Midnight, or Sea Mist in dark mode.
 - **Funnel:** stage colors.
-- **Gridlines:** pale and horizontal only. Axis labels use `ink-muted`.
+- **Gridlines:** faint and horizontal only, pale grey on light and a faint Sea Mist on dark. Axis labels use `ink-muted`.
 
 **Shapes and spacing**
 
-- **Panels:** rounded (12px), with no outline and no shadow. White on the grey page is enough.
+- **Panels:** rounded (12px), with no outline and no shadow. White on the grey page, or black on the dark page, is enough.
 - **Cards:** 8px corners. A card lifts with a soft shadow only while it's dragged.
-- **Buttons and inputs:** 8px corners. Inputs are filled `page` grey with no border, and show a 2px Sea Green ring when focused.
+- **Buttons and inputs:** 8px corners. Inputs are filled with the `page` color with no border, and show a 2px Sea Green ring when focused.
 - **Spacing:** a 4/8/12/16/24/32px scale.
 - **Type sizes:**
   - page titles: 22px semibold. The dashboard has a greeting instead (section 2.3).
@@ -301,6 +310,7 @@ Cerulean and Raspberry are too light behind small white text (below the 4.5:1 co
   - At the top is a 40px Sea Green square with a Midnight "A", standing for Accountable.
   - Each page is an icon with a short label under it, in Sea Mist: Dashboard, Pipeline, Deals, Contacts and Orgs. "Orgs" is short for Organizations, and the full name shows on hover and to screen readers.
   - The current page is a Sea Green rounded square with a Midnight icon and label.
+  - **Mode toggle:** pinned to the bottom of the rail, apart from the page links, in the same icon-and-label style. In light mode it shows a moon and "Dark". In dark mode, a sun and "Light". Screen readers hear "Switch to dark mode" or "Switch to light mode". The whole app switches at once, without reloading.
 - **Navigation order:** daily use, as above. Icons come from lucide.
 - **Content:** 24px padding at the sides. Each page opens with a header row: the title on the left, its actions on the right. There's no top bar.
 
@@ -381,12 +391,12 @@ The layouts follow the chosen mockup, `docs/mockups/4-chosen.html` (section 5).
 - **Summary panel:** open pipeline, expected revenue and the number of deals running late. Beside them is a thin bar split by stage, with each open stage's share of the pipeline value under it, such as "New 32%".
 - **Columns:**
   - six columns sharing the width, at least 150px each. Won and Lost are a little narrower than the open stages. If the screen is too narrow, the board scrolls sideways, and it scrolls on its own while a card is dragged near its edge.
-  - each column is tinted with its stage color: New 13%, Qualified 17%, Proposal 15%, Negotiation 12%, and Midnight at 8% for Won and 5% for Lost. This is a fill, never a border.
+  - each column is tinted with its stage color: New 13%, Qualified 17%, Proposal 15%, Negotiation 12%, and Midnight at 8% for Won and 5% for Lost. In dark mode, Won is Sea Mist at 8% and Lost is the `quiet` grey at 30%. This is a fill, never a border.
   - each column scrolls on its own, so the board always fits the window.
 - **Won and Lost show this quarter only,** so the board doesn't fill with every deal ever closed. Each has a "See all in Deals" link. Their column totals cover this quarter too, and say so: "This quarter". The board's summary and the open columns' totals count open deals only.
 - **Column headers:** the stage as a filled pill, the deal count, a "+" button, the total value, and the expected revenue.
 - **Adding:** the "+" opens the New deal form at that stage. The new card goes to the top of the column. A deal added at Won or Lost with a close date outside this quarter is saved, and the board says it's in Deals instead.
-- **Cards** are white, compact, and have no colored edges.
+- **Cards** use the `panel` color (white, or black in dark mode), are compact, and have no colored edges.
   - **Open deals:** the name and the organization, each on its own line and cut short with "…" if too long. Then the value, the probability and the close date on one row. A probability set by hand shows a pencil icon and Marigold text, with "Set by hand" on hover. A late deal adds "Late · 5 days" in `raspberry-text` with an alert icon. A deal with no organization shows "No organization".
   - **Won and Lost:** just the name, value and close date.
   - Clicking anywhere on a card opens the deal. The card doesn't link to its organization or contact.
@@ -454,7 +464,8 @@ The layouts follow the chosen mockup, `docs/mockups/4-chosen.html` (section 5).
   - "Delete Acme renewal? Its 5 activities and 3 stage changes will be deleted."
   - Each one ends: "This can't be undone." The buttons are Cancel and "Delete organization", "Delete contact" or "Delete deal", in Raspberry.
 - **Empty states:** "No follow-ups due by Sunday.", "No deals won in this period yet.", "No activity yet. Log the first one above.", "No contacts match 'xyz'."
-- **Loading:** pale placeholder blocks in the shape of the panels. Every screen shows them while its data loads.
+- **Loading:** faint placeholder blocks in the shape of the panels. Every screen shows them while its data loads.
+- **Following the mode:** dialogs, menus, messages, the no-server banner and the loading blocks all use the current mode's colors.
 - **Refreshing:** after any save, everything on screen is fetched again, so no figure goes stale.
 - **No server:** a banner reading "Can't reach Accountable. Check that `npm run dev` is still running, then refresh." It goes away by itself once the server answers.
 
@@ -475,6 +486,7 @@ Chrome  --  React app (Vite, port 5173)  --/api-->  FastAPI (port 8000)  --  SQL
 - **One request at a time:** the database handles one request at a time, and each change is committed before its answer is sent, so a refresh right after a save always sees the change.
 - **What the frontend works out:** only formatting and the board's instant totals, using the same formula as the backend. The server's numbers replace them once the save finishes.
 - **Server-only figures:** the API returns each deal's expected revenue, days late and "set by hand" flag ready-made, so there's one source of truth.
+- **Light or dark mode:** a frontend-only setting, kept in the browser's local storage. The backend and the database don't know about it. A small script in `index.html` reads it and sets the mode on the page before anything draws. The color tokens are CSS variables in one file, with one set for each mode, and the charts read their colors from the same variables.
 - **Clock:** only one backend module reads the time. Today is the computer's local date. Tests can fix the clock with an environment variable.
 
 ### 3.2 Libraries
@@ -492,7 +504,7 @@ Chrome  --  React app (Vite, port 5173)  --/api-->  FastAPI (port 8000)  --  SQL
 | Messages | Sonner |
 | Dates | date-fns |
 | Fonts, served offline | Fontsource |
-| Styling | CSS Modules, with the color tokens as CSS variables in one file |
+| Styling | CSS Modules, with the color tokens for both modes as CSS variables in one file |
 | Backend | FastAPI, Pydantic, pydantic-settings, SQLAlchemy Core, Uvicorn |
 | Running both servers | concurrently |
 | Tests | Vitest with Testing Library, pytest with FastAPI's TestClient, Playwright Test |
@@ -572,7 +584,7 @@ The secret check needs [gitleaks](https://github.com/gitleaks/gitleaks) installe
 
 - **Backend (pytest, `backend/tests/`):** unit tests of the pure rules (stages, periods, figures, the sample data), and integration tests of each area through the API on a real SQLite file.
 - **Frontend (Vitest, beside the code):** tests of the helpers, the board's logic and the components.
-- **End to end (Playwright, `e2e/`):** the app in Google Chrome, with its own servers and database. The tests cover every screen, the table and board actions, the record pages, the dashboard figures (worked out again from the deals and compared with the screen), the keyboard, and the no-server banner. Screenshots are taken of each screen.
+- **End to end (Playwright, `e2e/`):** the app in Google Chrome, with its own servers and database. The tests cover every screen, the table and board actions, the record pages, the dashboard figures (worked out again from the deals and compared with the screen), the keyboard, the no-server banner, and the mode toggle, including that the choice is still there after a reload. Screenshots are taken of each screen, and of the dashboard and the pipeline in dark mode too.
 - **Running them:** `npm test` runs all three at the same time, even when one fails, and ends with tables: a summary of how many checks and test suites passed and failed, with the total time, then the checks, the tests (duration as hh:mm:ss, result, passed, failed and skipped) and the coverage of the unit tests, read from the JSON reports pytest and Vitest write to `coverage/`. The end-to-end tests measure no coverage. Playwright runs on 4 workers, each with its own API server, Vite server and database. In CI (`.github/workflows/ci.yml`, on every push: gitleaks first, then `npm run check`) the suites run one after another, Playwright uses 2 workers, and each worker serves the built app with `vite preview` instead of the dev server. It fails if any test is left with `.only`, or if pytest or Vitest covers less than 80% of the code (lines, branches, and for Vitest also statements and functions).
 
 ---
@@ -582,7 +594,7 @@ The secret check needs [gitleaks](https://github.com/gitleaks/gitleaks) installe
 Left out of the product today:
 
 - Sign-in, user accounts and several users. Several people sharing the same data, and a record of who did what.
-- A dark mode, and a layout for phones.
+- A layout for phones.
 - AI features.
 - Email, calendar and phone integrations, and importing or exporting data.
 - Currencies other than US dollars.
@@ -599,7 +611,8 @@ Also left out, and easy to add later:
 - Editing the stages' usual probabilities.
 - A timeline for organizations.
 - A database migration tool.
+- Following the device's own light or dark setting. The app's own toggle decides.
 
 ## 5. Visual reference
 
-The look follows `docs/mockups/4-chosen.html`, with screenshots beside it (`4-chosen-dashboard.png` and `4-chosen-pipeline.png`). It's the reference for comparing the app with the design. The first three mockups stay in `docs/mockups/` as the record of the options.
+The look follows `docs/mockups/4-chosen.html`, with screenshots beside it (`4-chosen-dashboard.png` and `4-chosen-pipeline.png`). It's the reference for comparing the app with the design. The first three mockups stay in `docs/mockups/` as the record of the options. Dark mode has no mockup. It follows the dark colors in section 2.1.
