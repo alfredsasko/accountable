@@ -1,4 +1,5 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App, { AppRoutes } from '@/app/App'
@@ -12,7 +13,11 @@ beforeEach(() => {
     vi.fn(() => new Promise(() => {})),
   )
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  localStorage.clear()
+  delete document.documentElement.dataset.mode
+})
 
 describe('App', () => {
   it('renders its shell with the five sections in order', () => {
@@ -42,5 +47,40 @@ describe('App', () => {
       toast('Acme renewal deleted.')
     })
     expect(await screen.findByText('Acme renewal deleted.')).toBeInTheDocument()
+  })
+})
+
+describe('dark mode across the app', () => {
+  it.each(['/', '/pipeline', '/deals', '/deals/12', '/contacts', '/contacts/3', '/organizations', '/organizations/5'])(
+    'has the toggle in the rail, apart from the page links, on %s',
+    (path) => {
+      renderWithApp(<AppRoutes />, { path })
+      const rail = screen.getByRole('complementary')
+      const toggle = within(rail).getByRole('button', { name: 'Switch to dark mode' })
+      expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('button')).toBeNull()
+      expect(toggle).toBeVisible()
+    },
+  )
+
+  it('stays dark when moving from the dashboard to the pipeline', async () => {
+    renderWithApp(<AppRoutes />)
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Pipeline' }))
+    expect(screen.getByTestId('location')).toHaveTextContent('/pipeline')
+    expect(document.documentElement).toHaveAttribute('data-mode', 'dark')
+    expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument()
+  })
+
+  it('shows messages in the current mode', async () => {
+    render(<App client={makeQueryClient()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }))
+    act(() => {
+      toast('Acme renewal won.')
+    })
+    const message = await screen.findByText('Acme renewal won.')
+    expect(message.closest('[data-sonner-toaster]')).toHaveAttribute('data-sonner-theme', 'dark')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to light mode' }))
+    expect(message.closest('[data-sonner-toaster]')).toHaveAttribute('data-sonner-theme', 'light')
   })
 })

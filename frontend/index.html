@@ -5,6 +5,15 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Accountable</title>
+    <script>
+      // Apply the saved mode before the page draws, so dark mode has no light flash.
+      // The key and values must match src/lib/mode.ts.
+      try {
+        if (localStorage.getItem('accountable-mode') === 'dark') document.documentElement.dataset.mode = 'dark'
+      } catch {
+        // Storage blocked: stay light.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

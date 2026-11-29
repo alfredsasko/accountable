@@ -1,4 +1,4 @@
-/* White, compact, with no colored edges */
+/* The panel color, compact, with no colored edges */
 .card {
   background: var(--panel);
   border-radius: var(--radius);
@@ -15,7 +15,7 @@
 
 /* Where the card will land */
 .gap {
-  background: rgba(255, 255, 255, 0.45);
+  background: var(--drop-gap);
 }
 
 .gap > * {

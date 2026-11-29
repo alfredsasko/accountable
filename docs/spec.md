@@ -242,6 +242,7 @@ Every color is a token, defined once for each mode. Light mode is the default.
 | `panel` | `#FFFFFF` | `#000000` | Panels, cards, dialogs and tables |
 | `ink` | Midnight `#073B4C` | Sea Mist `#CDD8DB` | Text and headings |
 | `ink-muted` | `#4F6D77` | `#8FA7AE` | Labels and secondary text |
+| `midnight` | `#073B4C` | same | The sidebar, tooltips, and text on bright fills |
 | `sea-green` | `#06D6A0`, Midnight text | same | Main buttons, active navigation, the revenue chart tint |
 | `sea-green-text` | `#05775A` | `#06D6A0` | Sea Green as text or links, and the revenue line |
 | `marigold` | `#FFC145`, Midnight text | same | Qualified stage and status |

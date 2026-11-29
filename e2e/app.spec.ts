@@ -80,6 +80,16 @@ test('every screen shows sample data, fits at 1280 and loads within a second', a
   }
 })
 
+test('the dashboard and the pipeline in dark mode', async ({ page, api }) => {
+  await page.addInitScript(() => localStorage.setItem('accountable-mode', 'dark'))
+  for (const screen of (await screens(api)).filter((s) => ['dashboard', 'pipeline'].includes(s.name))) {
+    await page.goto(screen.path)
+    await expect(content(page, screen)).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    await page.screenshot({ path: `test-results/screens/${screen.name}-dark-1440.png`, fullPage: true })
+  }
+})
+
 test('no request leaves this computer, so the fonts are served locally', async ({ page, api }) => {
   const outside: string[] = []
   page.on('request', (request) => {

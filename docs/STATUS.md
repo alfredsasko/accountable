@@ -59,7 +59,35 @@
   - **Agreed: the dark palette.** `ink-muted` `#8FA7AE`, `cerulean-text` `#5BBFE0`, `raspberry-text` `#F47A96`, and the Lost grey `#3A5560` with Sea Mist text. All text passes 4.5:1 on the dark page and on black panels. The weakest pair is Sea Mist on the Lost grey, at about 5.5:1.
   - **Agreed: the other design choices.** `cerulean-text` and `raspberry-text` split into `-text` and `-fill` tokens, because the dark text shade is too light to sit behind white text. Lead status and quiet fills share the Lost grey (`quiet` token), so Lead doesn't look like Won. In dark mode the Won column tint is Sea Mist at 8% and Lost is the grey at 30%, which are starting values to check on the screenshots. The toggle shows the mode it switches to ("Dark" with a moon, "Light" with a sun). The sidebar stays Midnight.
 - **Plan: written.** `docs/changes/dark-mode/plan.md` covers the files that change, five phases (a light baseline, then token split, dark colors, toggle, and proof), the risks, and the unit, integration and end-to-end tests. Frontend only, with no new dependencies.
-- **Next:** agree the plan, then build phase 0.
+- **Build: phase 0 done.** Light-mode screenshots of all eight screens at 1440×900 at the fixed test date, taken with a temporary Playwright spec (`toHaveScreenshot`, 0 pixels allowed). Two runs on the unchanged code matched exactly.
+- **Build: phase 1 done.** `tokens.css` has the new tokens `--midnight`, `--white`, `--cerulean-fill`, `--raspberry-fill`, `--won`, `--won-text`, `--quiet`, `--quiet-text`, `--drop-gap`, `--on-fill-tint` and the two button hovers. The sidebar, tooltips and the text on bright fills use `--midnight`. The Won and Lost stages, the Deals won bars and Lead use `--won` and `--quiet`. Delete buttons, the no-server banner and the Negotiation pill use the `-fill` tokens. The ten colors written outside `tokens.css` moved into it. The status pill now gives each status its own text color. All eight screens still matched the baseline to the pixel.
+- **Build: phase 2 done.** The dark block in `tokens.css` (`:root[data-mode='dark']`) has the spec 2.1 values, `color-scheme: dark`, and Sea Mist at low strength for the grid, tints, hovers and checkbox borders. It also has a darker scrim and drag shadow, and the dark Won and Lost column tints (Sea Mist 8%, grey 30%). `index.html` applies the saved mode before the page draws. Checked by eye on every screen and the New deal dialog. Chrome's date fields and scrollbars turn dark too. The tints looked right, so they're unchanged.
+- **Build: phase 3 done.** `lib/mode.ts` saves the mode under `accountable-mode`, sets `data-mode` on `<html>`, and shares it through `useMode()`. `app/ModeToggle.tsx` sits at the bottom of the rail, showing a moon and "Dark" or a sun and "Light", named "Switch to dark mode" or "Switch to light mode". Messages (Sonner) take their theme from the mode.
+- **Build: phase 4 done.**
+  - `e2e/mode.spec.ts` has 8 tests:
+    - starts light even with the device set to dark
+    - toggles both ways and survives reloads
+    - no light flash: with every script file blocked, `<html>` is still dark
+    - the toggle is on every section and record page
+    - the rail stays Midnight
+    - the Won and Lost pills, the Deals won bars, dialogs and messages have their dark colors
+  - Breaking the storage key in `index.html` made the reload and no-flash tests fail, as they should.
+  - `app.spec.ts` also screenshots the dashboard and pipeline in dark mode. The four screenshots are in `docs/changes/dark-mode/`.
+  - Light mode matched the baseline once more on all eight screens, with only the toggle hidden. The temporary spec and its baseline are deleted.
+  - Spec 2.1 now lists `midnight`.
+- **Tests added:**
+  - Vitest:
+    - `styles/tokens.test.ts`: the contrast of every text pair in both modes, the dark values from spec 2.1, fills that don't change, and no color outside `tokens.css`
+    - `lib/mode.test.ts`: the real `index.html` script with nothing, junk, dark or blocked storage, plus `setMode`
+    - `app/ModeToggle.test.tsx`
+    - `features/contacts/StatusPill.test.tsx`
+    - three new cases in `app/App.test.tsx`
+  - Frontend tests went from 201 to 269, end-to-end tests from 37 to 46.
+- **Differences from the plan:**
+  - The no-flash test checks the `data-mode` attribute but not the background color. With the dev server, the CSS itself arrives through the blocked scripts.
+  - The "starts light / starts dark" cases test `index.html`'s own script in Vitest, since that script, not `mode.ts`, reads the saved mode.
+  - The tokens test reads files from disk, because Vitest empties CSS imports.
+- **Next:** the user's own look in Chrome, then review and merge.
 
 ## Ideas for later
 

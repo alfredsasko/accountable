@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { Toaster } from 'sonner'
 import Shell from '@/app/Shell'
 import { queryClient as defaultClient } from '@/app/queryClient'
+import { useMode } from '@/lib/mode'
 import DashboardPage from '@/features/dashboard/DashboardPage'
 import PipelinePage from '@/features/pipeline/PipelinePage'
 import DealsPage from '@/features/deals/DealsPage'
@@ -31,8 +32,11 @@ export function AppRoutes() {
 }
 
 export function Messages() {
+  // Sonner draws its own background, so it takes the mode from us.
+  const [mode] = useMode()
   return (
     <Toaster
+      theme={mode}
       position="bottom-right"
       duration={4000}
       toastOptions={{ className: 'toast', style: { fontFamily: 'var(--sans)', color: 'var(--ink)', fontSize: '14px' } }}

@@ -9,8 +9,8 @@
 }
 
 .tip {
-  background: var(--ink);
-  color: #ffffff;
+  background: var(--midnight);
+  color: var(--white);
   font-size: var(--text-small);
   line-height: 1.5;
   padding: 8px 10px;

@@ -5,15 +5,15 @@
   margin-bottom: var(--s4);
   padding: 12px 16px;
   border-radius: var(--radius-panel);
-  background: var(--raspberry-text);
-  color: #ffffff;
+  background: var(--raspberry-fill);
+  color: var(--white);
   font-weight: 500;
 }
 
 .banner code {
   font-family: var(--mono);
   font-size: 13px;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--on-fill-tint);
   border-radius: 4px;
   padding: 1px 5px;
 }

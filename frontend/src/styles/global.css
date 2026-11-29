@@ -94,11 +94,11 @@ button {
 
 .btn-primary {
   background: var(--sea-green);
-  color: var(--ink);
+  color: var(--midnight);
 }
 
 .btn-primary:not(:disabled):hover {
-  background: #05c793;
+  background: var(--sea-green-hover);
 }
 
 .btn-quiet {
@@ -110,12 +110,12 @@ button {
 }
 
 .btn-danger {
-  background: var(--raspberry-text);
-  color: #ffffff;
+  background: var(--raspberry-fill);
+  color: var(--white);
 }
 
 .btn-danger:not(:disabled):hover {
-  background: #a91f42;
+  background: var(--raspberry-fill-hover);
 }
 
 .icon-btn {
@@ -213,7 +213,7 @@ textarea.input {
   content: '';
   width: 9px;
   height: 5px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--midnight);
   border-top: 0;
   border-right: 0;
   transform: translateY(-1px) rotate(-45deg);

@@ -6,7 +6,7 @@
 .rail {
   width: var(--rail-width);
   flex: none;
-  background: var(--ink);
+  background: var(--midnight);
 }
 
 .railInner {
@@ -25,7 +25,7 @@
   height: 40px;
   border-radius: var(--radius-panel);
   background: var(--sea-green);
-  color: var(--ink);
+  color: var(--midnight);
   display: grid;
   place-items: center;
   font: 700 19px var(--sans);
@@ -58,9 +58,18 @@
   text-decoration: none;
 }
 
+/* Pinned to the bottom of the rail, apart from the page links */
+.toggle {
+  width: 100%;
+  margin-top: auto;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+}
+
 .link.active {
   background: var(--sea-green);
-  color: var(--ink);
+  color: var(--midnight);
   font-weight: 600;
 }
 
@@ -72,8 +81,8 @@
 
 .tooltip {
   z-index: 70;
-  background: var(--ink);
-  color: #ffffff;
+  background: var(--midnight);
+  color: var(--white);
   font-size: var(--text-small);
   padding: 6px 10px;
   border-radius: var(--radius);

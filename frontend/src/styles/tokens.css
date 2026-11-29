@@ -1,14 +1,22 @@
-/* Every color, stage tint, space and type size in one place (spec 2.1). */
+/* Every color, stage tint, space and type size in one place (spec 2.1).
+   Light mode is :root. Dark mode overrides the colors that change, in the block
+   at the end. */
 :root {
+  /* Fixed colors, the same in both modes */
+  --midnight: #073b4c;
+  --sea-mist: #cdd8db;
+  --white: #ffffff;
+
   /* Surfaces and ink */
   --page: #f0f4f5;
   --panel: #ffffff;
   --ink: #073b4c;
   --ink-muted: #4f6d77;
-  --sea-mist: #cdd8db;
 
-  /* Brand colors, and darker shades for small text */
+  /* Brand colors, and shades for small text. Fills keep their color in both
+     modes, with Midnight or white text on them. */
   --sea-green: #06d6a0;
+  --sea-green-hover: #05c793;
   --sea-green-text: #05775a;
   --marigold: #ffc145;
   --marigold-text: #8a5d00;
@@ -16,8 +24,17 @@
   --coral-text: #b44a2a;
   --cerulean: #118ab2;
   --cerulean-text: #0b6e8f;
+  --cerulean-fill: #0b6e8f;
   --raspberry: #ef476f;
   --raspberry-text: #c42850;
+  --raspberry-fill: #c42850;
+  --raspberry-fill-hover: #a91f42;
+
+  /* Won and Lost (and Lead) change fill in dark mode, so Won doesn't vanish */
+  --won: #073b4c;
+  --won-text: #ffffff;
+  --quiet: #cdd8db;
+  --quiet-text: #073b4c;
 
   /* Quiet fills */
   --grid: #e3eaec;
@@ -30,6 +47,8 @@
   --rail-hover: rgba(205, 216, 219, 0.08);
   --shadow-lift: 0 10px 24px rgba(7, 59, 76, 0.18), 0 2px 6px rgba(7, 59, 76, 0.1);
   --scrim: rgba(7, 59, 76, 0.32);
+  --drop-gap: rgba(255, 255, 255, 0.45);
+  --on-fill-tint: rgba(255, 255, 255, 0.18);
 
   /* Stage tints for the pipeline columns (spec 2.3) */
   --tint-new: rgba(6, 214, 160, 0.13);
@@ -64,4 +83,41 @@
   --radius-panel: 12px;
   --radius: 8px;
   --rail-width: 84px;
+}
+
+/* Dark mode (spec 2.1). index.html and lib/mode.ts set data-mode on <html>.
+   Only the colors that change are here; fills and the rail keep their color. */
+:root[data-mode='dark'] {
+  color-scheme: dark;
+
+  --page: #04232e;
+  --panel: #000000;
+  --ink: #cdd8db;
+  --ink-muted: #8fa7ae;
+
+  /* Lighter shades, so small text reads on the dark page and black panels */
+  --sea-green-text: #06d6a0;
+  --marigold-text: #ffc145;
+  --coral-text: #f78c6b;
+  --cerulean-text: #5bbfe0;
+  --raspberry-text: #f47a96;
+
+  /* Midnight would vanish on the dark page, so Won turns Sea Mist and Lost darker grey */
+  --won: #cdd8db;
+  --won-text: #073b4c;
+  --quiet: #3a5560;
+  --quiet-text: #cdd8db;
+
+  /* Quiet fills: Sea Mist at low strength instead of pale grey */
+  --grid: rgba(205, 216, 219, 0.12);
+  --tint: rgba(205, 216, 219, 0.04);
+  --hover: rgba(205, 216, 219, 0.08);
+  --seg: rgba(205, 216, 219, 0.1);
+  --box: rgba(205, 216, 219, 0.45);
+  --shadow-lift: 0 10px 24px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --drop-gap: rgba(205, 216, 219, 0.14);
+
+  --tint-won: rgba(205, 216, 219, 0.08);
+  --tint-lost: rgba(58, 85, 96, 0.3);
 }

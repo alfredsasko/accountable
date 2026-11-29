@@ -145,7 +145,7 @@ export default function WonCharts({ data }: Props) {
               />
               <Bar
                 dataKey="deals_won"
-                fill="var(--ink)"
+                fill="var(--won)"
                 radius={[4, 4, 0, 0]}
                 maxBarSize={24}
                 isAnimationActive={false}
