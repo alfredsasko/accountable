@@ -239,7 +239,7 @@ Every color is a token, defined once for each mode. Light mode is the default.
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | `page` | `#F0F4F5` | `#04232E` | Page background, and the fill of inputs |
-| `panel` | `#FFFFFF` | `#000000` | Panels, cards, dialogs and tables |
+| `panel` | `#FFFFFF` | `#011A22` | Panels, cards, dialogs, tables and messages |
 | `ink` | Midnight `#073B4C` | Sea Mist `#CDD8DB` | Text and headings |
 | `ink-muted` | `#4F6D77` | `#8FA7AE` | Labels and secondary text |
 | `midnight` | `#073B4C` | same | The sidebar, tooltips, and text on bright fills |
@@ -258,7 +258,8 @@ Every color is a token, defined once for each mode. Light mode is the default.
 | `won` | Midnight `#073B4C`, white text | Sea Mist `#CDD8DB`, Midnight text | Won stage, the Deals won bars |
 | `quiet` | Sea Mist `#CDD8DB`, Midnight text | `#3A5560`, Sea Mist text | Lost stage, Lead status, quiet fills |
 
-- **Contrast:** text meets 4.5:1 in both modes, on the page and on panels. In dark mode the `-text` shades are lighter, so they still read on the dark page and black panels. The weakest pair in dark mode is Sea Mist text on the `quiet` grey, at about 5.5:1.
+- **Contrast:** text meets 4.5:1 in both modes, on the page and on panels. In dark mode the `-text` shades are lighter, so they still read on the dark page and panels. The weakest pair in dark mode is Sea Mist text on the `quiet` grey, at about 5.5:1.
+- **Dark panels:** a very dark teal, a small step below the page, not black. Black stood out too sharply on the teal page. The step between page and panel is about 1.1:1 in both modes, so panels separate as gently in dark mode as white does on grey in light mode.
 - **Fills don't change:** the colored fills and the text on them are the same in both modes. The two exceptions are `won` and `quiet`. Midnight would vanish on the dark page, so Won turns Sea Mist, and Lost and Lead move to a darker grey, so Won and Lost stay distinct.
 - **Small white text:** Cerulean and Raspberry are too light behind it (below 4.5:1), so small text and buttons on those colors use the darker `-fill` shades.
 - **The sidebar** stays Midnight in both modes.
@@ -285,7 +286,7 @@ Every color is a token, defined once for each mode. Light mode is the default.
 
 **Shapes and spacing**
 
-- **Panels:** rounded (12px), with no outline and no shadow. White on the grey page, or black on the dark page, is enough.
+- **Panels:** rounded (12px), with no outline and no shadow. White on the grey page, or dark teal on the dark page, is enough.
 - **Cards:** 8px corners. A card lifts with a soft shadow only while it's dragged.
 - **Buttons and inputs:** 8px corners. Inputs are filled with the `page` color with no border, and show a 2px Sea Green ring when focused.
 - **Spacing:** a 4/8/12/16/24/32px scale.
@@ -397,7 +398,7 @@ The layouts follow the chosen mockup, `docs/mockups/4-chosen.html` (section 5).
 - **Won and Lost show this quarter only,** so the board doesn't fill with every deal ever closed. Each has a "See all in Deals" link. Their column totals cover this quarter too, and say so: "This quarter". The board's summary and the open columns' totals count open deals only.
 - **Column headers:** the stage as a filled pill, the deal count, a "+" button, the total value, and the expected revenue.
 - **Adding:** the "+" opens the New deal form at that stage. The new card goes to the top of the column. A deal added at Won or Lost with a close date outside this quarter is saved, and the board says it's in Deals instead.
-- **Cards** use the `panel` color (white, or black in dark mode), are compact, and have no colored edges.
+- **Cards** use the `panel` color (white, or dark teal in dark mode), are compact, and have no colored edges.
   - **Open deals:** the name and the organization, each on its own line and cut short with "…" if too long. Then the value, the probability and the close date on one row. A probability set by hand shows a pencil icon and Marigold text, with "Set by hand" on hover. A late deal adds "Late · 5 days" in `raspberry-text` with an alert icon. A deal with no organization shows "No organization".
   - **Won and Lost:** just the name, value and close date.
   - Clicking anywhere on a card opens the deal. The card doesn't link to its organization or contact.

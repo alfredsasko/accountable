@@ -87,7 +87,9 @@
   - The no-flash test checks the `data-mode` attribute but not the background color. With the dev server, the CSS itself arrives through the blocked scripts.
   - The "starts light / starts dark" cases test `index.html`'s own script in Vitest, since that script, not `mode.ts`, reads the saved mode.
   - The tokens test reads files from disk, because Vitest empties CSS imports.
-- **Next:** the user's own look in Chrome, then review and merge.
+- **Review done.** No Important findings. Open, non-blocking: the no-flash test could also check the background in CI, `color-scheme: dark` isn't in spec 2.4, two stale "white" comments, and two tests tied to implementation details.
+- **Change after review: softer dark panels.** Black panels stood out too sharply on the teal page, so `--panel` in dark mode is now `#011A22`, a very dark teal one small step below the page. The page-to-panel step is 1.10:1, the same as light mode's 1.11:1. All text still passes 4.5:1, the lowest on panels being `raspberry-text` at 6.9:1. Messages now take the panel color too, instead of Sonner's own black. The intent said black panels and stays as the record of what was agreed. The brand skill now says dark teal `#011A22`. Spec 2.1, 2.3 and the shapes are updated, and the dark screenshots are retaken.
+- **Next:** review and merge.
 
 ## Ideas for later
 

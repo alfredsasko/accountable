@@ -4,7 +4,7 @@ import { expect, getJson, test } from './fixtures'
 // Spec 1.1, 2.1 and 2.2: light by default, a toggle in the rail, remembered in this browser.
 const LIGHT_PAGE = 'rgb(240, 244, 245)'
 const DARK_PAGE = 'rgb(4, 35, 46)'
-const BLACK = 'rgb(0, 0, 0)'
+const DARK_PANEL = 'rgb(1, 26, 34)'
 const MIDNIGHT = 'rgb(7, 59, 76)'
 const SEA_MIST = 'rgb(205, 216, 219)'
 const QUIET_DARK = 'rgb(58, 85, 96)'
@@ -46,7 +46,7 @@ test('the toggle switches to dark and back, and each choice survives a reload', 
 
   await toDark(page).click()
   await expect(page.locator('body')).toHaveCSS('background-color', DARK_PAGE)
-  expect(await backgroundOf(page.getByTestId('revenue-chart'))).toBe(BLACK)
+  expect(await backgroundOf(page.getByTestId('revenue-chart'))).toBe(DARK_PANEL)
   await expect(toLight(page)).toHaveText('Light')
 
   await page.reload()
@@ -117,12 +117,12 @@ test.describe('in dark mode', () => {
     await expect(bar).toHaveCSS('fill', SEA_MIST)
   })
 
-  test('dialogs are black', async ({ page }) => {
+  test('dialogs use the dark panel color', async ({ page }) => {
     await page.goto('/deals')
     await page.getByRole('button', { name: 'New deal' }).click()
     const dialog = page.getByRole('dialog', { name: 'New deal' })
     await expect(dialog).toBeVisible()
-    expect(await backgroundOf(dialog)).toBe(BLACK)
+    expect(await backgroundOf(dialog)).toBe(DARK_PANEL)
   })
 
   test('messages are dark', async ({ page, api }) => {
@@ -133,6 +133,6 @@ test.describe('in dark mode', () => {
     await page.getByRole('button', { name: 'Mark won' }).click()
     const message = page.locator('[data-sonner-toast]')
     await expect(message).toContainText(`${deal.name} won.`)
-    await expect(message).toHaveCSS('background-color', BLACK)
+    await expect(message).toHaveCSS('background-color', DARK_PANEL)
   })
 })

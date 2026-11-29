@@ -79,7 +79,7 @@ describe('colors', () => {
   it('has the dark values from spec 2.1', () => {
     const expected = {
       page: '#04232e',
-      panel: '#000000',
+      panel: '#011a22',
       ink: '#cdd8db',
       'ink-muted': '#8fa7ae',
       'sea-green-text': '#06d6a0',

@@ -91,11 +91,13 @@
   color-scheme: dark;
 
   --page: #04232e;
-  --panel: #000000;
+  /* A dark teal a step below the page, not black: black stood out too much on
+     the teal page. The step matches light mode's grey page to white panels. */
+  --panel: #011a22;
   --ink: #cdd8db;
   --ink-muted: #8fa7ae;
 
-  /* Lighter shades, so small text reads on the dark page and black panels */
+  /* Lighter shades, so small text reads on the dark page and panels */
   --sea-green-text: #06d6a0;
   --marigold-text: #ffc145;
   --coral-text: #f78c6b;

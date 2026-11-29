@@ -32,14 +32,18 @@ export function AppRoutes() {
 }
 
 export function Messages() {
-  // Sonner draws its own background, so it takes the mode from us.
+  // Sonner draws its own colors, so it takes the mode from us. Its dark toast is
+  // black, so the background is set to the panel color to match the other panels.
   const [mode] = useMode()
   return (
     <Toaster
       theme={mode}
       position="bottom-right"
       duration={4000}
-      toastOptions={{ className: 'toast', style: { fontFamily: 'var(--sans)', color: 'var(--ink)', fontSize: '14px' } }}
+      toastOptions={{
+        className: 'toast',
+        style: { fontFamily: 'var(--sans)', color: 'var(--ink)', background: 'var(--panel)', fontSize: '14px' },
+      }}
     />
   )
 }
