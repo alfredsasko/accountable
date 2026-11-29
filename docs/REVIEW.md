@@ -16,6 +16,10 @@ Make a separate pass over every change for each of these:
 
 An Important finding must be fixed before the change merges. A finding is Important if the change breaks behavior that should work, leaks data or breaks a rule in AGENTS.md.
 
+## After the review
+
+Each finding ends fixed, or kept with a reason the person agreed to, written in `docs/STATUS.md`. Don't leave a finding "open": the next review only finds it again.
+
 ## Nits
 
 A nit is a small point, such as style or naming, that doesn't block the merge. Report at most five per review.

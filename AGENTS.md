@@ -24,6 +24,8 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 2. a type check, then Vitest: frontend unit and component tests (`*.test.ts(x)` beside the code)
 3. Playwright in Google Chrome: end-to-end tests (`e2e/`), on 4 workers. Each worker starts its own servers and database (`e2e/servers.ts`), so tests must not depend on each other
 
+Vitest can't check how things look: it empties CSS imports, and jsdom doesn't apply CSS variables. Check colors and layout in the end-to-end tests, from what Chrome draws. In Vitest, don't assert style strings, token names or a library's internal attributes. ESLint refuses `var(--…)` strings in frontend tests.
+
 All three always run, so one run shows every failure. The run ends with four tables: a summary (how many checks and test suites passed and failed, and the total time), the checks, the tests (duration, result, passed, failed and skipped) and the unit test coverage. A test left with `.only` fails the run.
 
 ## Checks
@@ -47,4 +49,4 @@ Run `npm run check` before you call a piece of work done.
 - Claude Code: blocks edits to `.env` and any shell command that names it. The user edits `.env`
 - GitHub Actions (`.github/workflows/ci.yml`): on every push, gitleaks first, then `npm run check`. A failed run uploads the Playwright report. With `CI` set, the test suites run one after another, Playwright uses 2 workers, and the end-to-end tests run against the built app (`vite build` once, then `vite preview` per worker) instead of the dev server, because GitHub's 4-core runner is much slower than the local machine
 
-Update `docs/STATUS.md` when you finish a piece of work. When a change alters what the product does, update `docs/spec.md` to match.
+Update `docs/STATUS.md` when you finish a piece of work. When a change alters what the product does, update `docs/spec.md` to match. When something changes after `plan.md` is agreed, such as the person's correction or a review fix, update `plan.md` and `spec.md` in the same step and say why in `docs/STATUS.md`.

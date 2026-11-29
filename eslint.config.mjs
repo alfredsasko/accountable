@@ -18,6 +18,20 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
   },
   {
+    // jsdom applies no CSS, so a token name in a unit test checks the code, not
+    // what the user sees. Colors are checked in the end-to-end tests.
+    files: ['frontend/src/**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/var\\(--/]',
+          message: 'Check colors in an end-to-end test, from what Chrome draws, not token names in Vitest.',
+        },
+      ],
+    },
+  },
+  {
     files: ['e2e/**/*.ts', 'scripts/**/*.mjs', '*.config.{ts,mjs}', 'frontend/*.config.ts'],
     languageOptions: { globals: globals.node },
   },

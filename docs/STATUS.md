@@ -50,7 +50,7 @@
 - **Harness: CI added** (branch `harness`). `.github/workflows/ci.yml` has one job, `check`, on every push to any branch. It installs gitleaks 8.30.1 and scans the git history and the files first, so a leaked secret fails the run straight away. Then it installs Node 24 and the latest uv (`astral-sh/setup-uv@v10.4.0`), runs `npm ci` and `npm run check`, with Playwright using the Google Chrome already on GitHub's runner. On a failure it uploads the Playwright HTML report (kept 14 days), which `playwright.config.ts` now writes only when `CI` is set. No secrets.
   - **Fixed: CI failed where local runs passed.** The first run failed 4 tests: the one-second load check (dashboard in 4 to 5.6 s), two end-to-end timeouts and a Vitest timeout. Every suite was slow, not only those: pytest took 2:10 against 0:35 locally, Vitest 2:31 against 0:10. GitHub's runner has 4 cores, against 20 locally, and the three suites plus 4 Playwright workers (each with its own API server, Vite and Chrome) ran side by side. Limiting a local run to 4 cores (`taskset -c 0-3`) gave the same failure. With `CI` set, `scripts/run.mjs` now runs the suites one after another and Playwright uses 2 workers. On 4 cores that passed `npm run check` once and the end-to-end suite twice more, in about 2:10. Local runs are unchanged: side by side, 4 workers, 0:44. No test or limit was loosened.
   - **Fixed: the one-second load check still failed in CI** (dashboard in 1.1 to 1.45 s). The CI trace showed the API answering in 5 to 26 ms, but only after 800 to 1050 ms spent loading the 147 separate files the Vite dev server sends for the dashboard. As is usual in CI, the end-to-end tests there now run against the built app: `e2e/build.ts` runs `vite build` once (Playwright's `globalSetup`), and each worker serves it with `vite preview`, which keeps the same proxy to the API. The 1 s limit is unchanged, and CI now also proves the production build works. The CI way, `npm run check` passed on 4 cores in 1:28 (end-to-end 38 s, against 1:22 with the dev server), and the end-to-end suite also passed on 2 cores. Locally the tests still use the dev server.
-- **Next:** resolve the merge with `main`, then the user's own pass in Chrome and sign-off (success criterion 8).
+- **Merged** into `main`. The user's own pass in Chrome and sign-off (success criterion 8) isn't recorded here.
 
 ## Dark mode (branch `dark-mode`)
 
@@ -84,7 +84,7 @@
     - three new cases (one removed in the second review) in `app/App.test.tsx`
   - Frontend tests went from 201 to 269, end-to-end tests from 37 to 46.
 - **Differences from the plan:**
-  - The no-flash test checks the `data-mode` attribute but not the background color. With the dev server, the CSS itself arrives through the blocked scripts.
+  - The no-flash test checks the `data-mode` attribute, and the background color only against the built app (CI). With the dev server, the CSS itself arrives through the blocked scripts.
   - The "starts light / starts dark" cases test `index.html`'s own script in Vitest, since that script, not `mode.ts`, reads the saved mode.
   - The tokens test reads files from disk, because Vitest empties CSS imports.
 - **Review done.** No Important findings. Open, non-blocking: the no-flash test could also check the background in CI, `color-scheme: dark` isn't in spec 2.4, two stale "white" comments, and two tests tied to implementation details.
@@ -96,6 +96,10 @@
   - Two tests tied to implementation details are replaced by what the user sees. `StatusPill.test.tsx` (inline style text) is gone, and a new end-to-end test checks the Lead pill's real colors in dark mode. The `App.test.tsx` case that read Sonner's internal theme attribute is gone. The end-to-end "messages are dark" test already covers it.
   - The "white panel" and "white chip" comments now say the panel color.
   - Frontend tests are now 265, end-to-end 47. `npm run check` passes.
+- **Harness improved** (`docs/IMPROVE.md`, its first run):
+  - Plan drift happened twice (MVP third review, and here after the panel color change). `AGENTS.md` now says to update `plan.md` and `spec.md` in the same step as any change after the plan is agreed.
+  - Four findings left "open" in the first review came back in the second. `docs/REVIEW.md` now says each finding ends fixed or kept with the person's agreement.
+  - Two unit tests checked token names or a library's internals instead of what the user sees. `AGENTS.md` says where to test colors, and ESLint now refuses `var(--…)` strings in frontend tests (tried on the old `StatusPill.test.tsx`: 6 errors).
 - **Next:** merge.
 
 ## Ideas for later
