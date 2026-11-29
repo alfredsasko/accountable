@@ -102,6 +102,14 @@
   - Two unit tests checked token names or a library's internals instead of what the user sees. `AGENTS.md` says where to test colors, and ESLint now refuses `var(--…)` strings in frontend tests (tried on the old `StatusPill.test.tsx`: 6 errors).
 - **Next:** merge.
 
+## Subagents (branch `subagents`)
+
+- **Two project subagents added** in `.claude/agents/`, both on Sonnet:
+  - **reviewer** (`reviewer.md`): reviews the current branch against `main` (or a commit or range it's given) with `docs/REVIEW.md`, one pass each, and reports Important, Should fix and at most five nits, each with a file and line. Its tools are Read, Grep, Glob and Bash, with no edit tools.
+  - **ui-check** (`ui-check.md`): opens the running app (http://localhost:5173) with the Playwright MCP server at 1440×900, screenshots each page in light and dark mode (or only the pages it's given) into `.playwright-mcp/`, and reports what's broken, off-brand or different from the spec. It loads the `brand` skill, has no shell or edit tools, and is told not to change the app's data.
+- **Reviewer hook** (`scripts/hooks/reviewer-read-only.mjs`): Claude Code can't limit a subagent's Bash to some commands, so a PreToolUse hook in `reviewer.md` lets it run only reading commands (`git diff`, `log`, `show`, `grep`, `blame` and similar, `grep`, `rg`, `ls`, `cat`, `find` and a few text tools). It blocks every other command, output to a file (only `/dev/null` is allowed), `$(...)`, backticks, and options that write or run programs (`find -delete`/`-exec`, `sort -o`, `rg --pre`, `git --output`, `git grep -O`, `git branch` with a name). Tried by hand on 12 reading and 25 writing commands: all as expected. Agent-file hooks only run once the folder is trusted.
+- **Tried both:** reviewer on `b60b3fb` (nothing blocks the merge). ui-check on the dashboard and pipeline in light mode (nothing found). Its first run saved the screenshot in the project root, because the Playwright MCP server saves a bare filename there, not in `.playwright-mcp/`. `ui-check.md` now gives the folder in every filename, and sets the window size after the browser opens, because the size is lost when the browser closes.
+
 ## Ideas for later
 
 - **Dashboard:** remove the "Good afternoon" message, it adds no value and pushes the insights below the fold.

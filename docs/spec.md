@@ -581,6 +581,12 @@ The secret check needs [gitleaks](https://github.com/gitleaks/gitleaks) installe
 - **Git pre-commit (lefthook, `lefthook.yml`):** `npm install` installs it. It formats the staged files with Prettier and ruff format and stages the fixes, then runs ESLint and ruff check on the staged files, the type checks on the whole project, and gitleaks on the staged changes. It skips the tests so a commit stays quick, about 2 seconds. It refuses every commit if gitleaks isn't installed, and says how to install it.
 - **Coding agent, end of turn (`scripts/hooks/check-on-stop.mjs`):** when Claude Code finishes a turn with changes in the working tree, it runs `npm run check:quick` and sends any failure back to the agent to fix. It blocks once per turn, then lets the agent stop.
 - **Coding agent, `.env` (`scripts/hooks/protect-env.mjs`):** Claude Code can't edit a file named `.env`, or run any shell command that names it. `.env.example` is allowed.
+- **Reviewer subagent, read-only shell (`scripts/hooks/reviewer-read-only.mjs`):** set in `.claude/agents/reviewer.md`. The reviewer's shell runs only commands that read, such as `git diff`, `git log`, `git show` and `grep`. Anything else, output to a file other than `/dev/null`, and commands run inside another (`$(...)`, backticks) are blocked.
+
+**Subagents (`.claude/agents/`, both on Sonnet):**
+
+- **reviewer:** reviews a branch's changes against `docs/REVIEW.md` and reports findings by severity. It changes nothing.
+- **ui-check:** opens each page of the running app with the Playwright MCP server, in light and dark mode, saves a screenshot in `.playwright-mcp/` (git-ignored) and reports anything broken, off-brand or different from this spec. It changes no code and no data.
 
 ### 3.6 Tests
 
