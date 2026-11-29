@@ -70,17 +70,4 @@ describe('dark mode across the app', () => {
     expect(document.documentElement).toHaveAttribute('data-mode', 'dark')
     expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument()
   })
-
-  it('shows messages in the current mode', async () => {
-    render(<App client={makeQueryClient()} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }))
-    act(() => {
-      toast('Acme renewal won.')
-    })
-    const message = await screen.findByText('Acme renewal won.')
-    expect(message.closest('[data-sonner-toaster]')).toHaveAttribute('data-sonner-theme', 'dark')
-
-    await userEvent.click(screen.getByRole('button', { name: 'Switch to light mode' }))
-    expect(message.closest('[data-sonner-toaster]')).toHaveAttribute('data-sonner-theme', 'light')
-  })
 })

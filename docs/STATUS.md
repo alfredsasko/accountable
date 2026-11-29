@@ -80,8 +80,8 @@
     - `styles/tokens.test.ts`: the contrast of every text pair in both modes, the dark values from spec 2.1, fills that don't change, and no color outside `tokens.css`
     - `lib/mode.test.ts`: the real `index.html` script with nothing, junk, dark or blocked storage, plus `setMode`
     - `app/ModeToggle.test.tsx`
-    - `features/contacts/StatusPill.test.tsx`
-    - three new cases in `app/App.test.tsx`
+    - `features/contacts/StatusPill.test.tsx` (removed in the second review)
+    - three new cases (one removed in the second review) in `app/App.test.tsx`
   - Frontend tests went from 201 to 269, end-to-end tests from 37 to 46.
 - **Differences from the plan:**
   - The no-flash test checks the `data-mode` attribute but not the background color. With the dev server, the CSS itself arrives through the blocked scripts.
@@ -89,7 +89,14 @@
   - The tokens test reads files from disk, because Vitest empties CSS imports.
 - **Review done.** No Important findings. Open, non-blocking: the no-flash test could also check the background in CI, `color-scheme: dark` isn't in spec 2.4, two stale "white" comments, and two tests tied to implementation details.
 - **Change after review: softer dark panels.** Black panels stood out too sharply on the teal page, so `--panel` in dark mode is now `#011A22`, a very dark teal one small step below the page. The page-to-panel step is 1.10:1, the same as light mode's 1.11:1. All text still passes 4.5:1, the lowest on panels being `raspberry-text` at 6.9:1. Messages now take the panel color too, instead of Sonner's own black. The intent said black panels and stays as the record of what was agreed. The brand skill now says dark teal `#011A22`. Spec 2.1, 2.3 and the shapes are updated, and the dark screenshots are retaken.
-- **Next:** review and merge.
+- **Second review: all five findings fixed.**
+  - `plan.md` now says dark teal panels and messages, and points to this file for why it differs from `intent.md`.
+  - Spec 2.4 says Chrome's own controls (date picker, scrollbars) turn dark too.
+  - The no-flash test also checks the dark background when running against the built app (CI). Checked with `CI=1` locally.
+  - Two tests tied to implementation details are replaced by what the user sees. `StatusPill.test.tsx` (inline style text) is gone, and a new end-to-end test checks the Lead pill's real colors in dark mode. The `App.test.tsx` case that read Sonner's internal theme attribute is gone. The end-to-end "messages are dark" test already covers it.
+  - The "white panel" and "white chip" comments now say the panel color.
+  - Frontend tests are now 265, end-to-end 47. `npm run check` passes.
+- **Next:** merge.
 
 ## Ideas for later
 

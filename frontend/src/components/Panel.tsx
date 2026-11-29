@@ -8,7 +8,7 @@ type Props = HTMLAttributes<HTMLElement> & {
   as?: 'section' | 'div'
 }
 
-/** A white panel with 12px corners, no outline and no shadow. */
+/** A panel in the `--panel` color, with 12px corners, no outline and no shadow. */
 export default function Panel({ title, aside, children, className, as = 'section', ...rest }: Props) {
   const Tag = as
   return (

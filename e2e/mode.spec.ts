@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
+import { BUILT } from '../playwright.config'
 import { expect, getJson, test } from './fixtures'
 
 // Spec 1.1, 2.1 and 2.2: light by default, a toggle in the rail, remembered in this browser.
@@ -70,6 +71,9 @@ test('the saved mode is set before the app runs, so there is no light flash', as
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
   // The app itself never started.
   await expect(page.locator('#root')).toBeEmpty()
+  // The built app loads its CSS as a stylesheet, so the dark page shows too. The
+  // dev server sends the CSS through the blocked scripts, so it can't show there.
+  if (BUILT) await expect(page.locator('body')).toHaveCSS('background-color', DARK_PAGE)
 })
 
 test('the toggle is on every section and on record pages', async ({ page, api }) => {
@@ -108,6 +112,13 @@ test.describe('in dark mode', () => {
     const lost = page.locator('[data-stage="lost"]').getByText('Lost', { exact: true })
     await expect(lost).toHaveCSS('background-color', QUIET_DARK)
     await expect(lost).toHaveCSS('color', SEA_MIST)
+  })
+
+  test('the Lead status pill is the dark grey with Sea Mist text', async ({ page }) => {
+    await page.goto('/contacts')
+    const lead = page.getByRole('table').getByText('Lead', { exact: true }).first()
+    await expect(lead).toHaveCSS('background-color', QUIET_DARK)
+    await expect(lead).toHaveCSS('color', SEA_MIST)
   })
 
   test('the Deals won bars are Sea Mist', async ({ page }) => {

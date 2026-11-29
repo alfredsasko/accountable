@@ -467,7 +467,7 @@ The layouts follow the chosen mockup, `docs/mockups/4-chosen.html` (section 5).
   - Each one ends: "This can't be undone." The buttons are Cancel and "Delete organization", "Delete contact" or "Delete deal", in Raspberry.
 - **Empty states:** "No follow-ups due by Sunday.", "No deals won in this period yet.", "No activity yet. Log the first one above.", "No contacts match 'xyz'."
 - **Loading:** faint placeholder blocks in the shape of the panels. Every screen shows them while its data loads.
-- **Following the mode:** dialogs, menus, messages, the no-server banner and the loading blocks all use the current mode's colors.
+- **Following the mode:** dialogs, menus, messages, the no-server banner and the loading blocks all use the current mode's colors. In dark mode, Chrome's own controls, such as the date picker and the scrollbars, turn dark too.
 - **Refreshing:** after any save, everything on screen is fetched again, so no figure goes stale.
 - **No server:** a banner reading "Can't reach Accountable. Check that `npm run dev` is still running, then refresh." It goes away by itself once the server answers.
 

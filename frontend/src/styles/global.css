@@ -168,7 +168,7 @@ textarea.input {
   box-shadow: 0 0 0 2px var(--raspberry);
 }
 
-/* A search box on a white chip, as in the page headers */
+/* A search box on a panel-colored chip, as in the page headers */
 .search {
   position: relative;
   display: flex;

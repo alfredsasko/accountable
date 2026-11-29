@@ -9,10 +9,11 @@ Builds `intent.md` as described in `docs/spec.md` (sections 1.1, 2.1 to 2.4, 3.1
 - `--cerulean-text` and `--raspberry-text` are used as text and as fills behind white text (Negotiation pill, Delete button, no-server banner). The spec splits them into `-text` and `-fill`.
 - About ten colors are written straight into the CSS and `stages.ts` (`#ffffff`, two button hovers, the drop gap on the board, the banner's close button). They move into tokens, so the intent's "colors stay in one place" holds.
 - Recharts already takes its colors as `var(--…)`, so the charts switch with the tokens and need no theming code of their own.
-- Sonner (messages) draws its own white background. It has a `theme` prop, and its dark theme is a black toast, which matches the black panels.
+- Sonner (messages) draws its own white background. It has a `theme` prop, and its dark theme is a black toast. The toast background is set to `--panel`, so messages match the other panels in both modes.
 
 **Decided here**
 
+- **Dark panels:** dark teal `#011A22`, not black as `intent.md` says. Black stood out too sharply on the teal page, so this changed after the first review (see `docs/STATUS.md`).
 - **Storage:** local storage key `accountable-mode`, with the value `light` or `dark`. Anything else, or no value, means light.
 - **On the page:** `data-mode="dark"` on `<html>`. Light mode has no attribute, so light looks exactly as it does today.
 - **No flash:** a few lines of plain script in `frontend/index.html`, before the app's bundle, set the attribute. If local storage can't be read, the page stays light.
@@ -40,7 +41,7 @@ Builds `intent.md` as described in `docs/spec.md` (sections 1.1, 2.1 to 2.4, 3.1
 | `frontend/src/features/contacts/StatusPill.tsx`, `StatusPill.module.css` | Each status gets its own text color, because Lead's text is Sea Mist in dark mode. Lead to `--quiet` |
 | `frontend/src/features/dashboard/WonCharts.tsx`, `WonCharts.module.css` | Bars to `--won`. Chart tooltip to `--midnight` and `--white` |
 | `frontend/src/features/pipeline/DealCard.module.css` | The drop gap to `--drop-gap` |
-| Tests (new or extended) | `styles/tokens.test.ts`, `lib/mode.test.ts`, `app/ModeToggle.test.tsx`, `app/App.test.tsx`, `features/contacts/StatusPill.test.tsx`, `e2e/mode.spec.ts`, `e2e/app.spec.ts` (section 4) |
+| Tests (new or extended) | `styles/tokens.test.ts`, `lib/mode.test.ts`, `app/ModeToggle.test.tsx`, `app/App.test.tsx`, `e2e/mode.spec.ts`, `e2e/app.spec.ts` (section 4) |
 | `docs/changes/dark-mode/` | `dashboard-light.png`, `dashboard-dark.png`, `pipeline-light.png`, `pipeline-dark.png` (success criterion 3) |
 | `docs/spec.md`, `docs/STATUS.md` | The `midnight` token in 2.1, and the status of each phase |
 
@@ -119,7 +120,6 @@ The backend doesn't change, so there are no new pytest tests. The existing 209 m
   - starts dark when `dark` is saved
   - saving sets the attribute and the stored value, and removes the attribute when switching back to light
   - still switches for the visit when local storage throws
-- `features/contacts/StatusPill.test.tsx`: each status shows its name with its own fill and text color.
 
 **Integration tests (Vitest, the whole app rendered with its router)**
 
@@ -130,23 +130,23 @@ The backend doesn't change, so there are no new pytest tests. The existing 209 m
 - `app/App.test.tsx`:
   - the toggle is in the rail on every page, apart from the page links
   - dark mode stays on when moving from the dashboard to the pipeline
-  - the messages take the dark theme while dark mode is on
 
 **End-to-end tests (Playwright, `e2e/mode.spec.ts`, each test on its own fresh browser)**
 
 1. **Starts light:** the page background is `#F0F4F5`, even when the browser is set to prefer dark (Playwright's `colorScheme: 'dark'`), since following the device is not in this change.
 2. **Toggle works and is remembered:**
-   - click "Switch to dark mode": the page is `#04232E`, panels are black, and the toggle reads "Light"
+   - click "Switch to dark mode": the page is `#04232E`, panels are dark teal `#011A22`, and the toggle reads "Light"
    - reload: still dark
    - switch back and reload: light
-3. **No light flash:** with dark saved, the app's bundle is blocked and the page is loaded. `<html>` is still marked dark and the background is `#04232E`, which proves the mode is set before the app draws anything.
+3. **No light flash:** with dark saved, the app's bundle is blocked and the page is loaded. `<html>` is still marked dark. In CI, where the built app loads its CSS as a stylesheet rather than through a script, the background is also `#04232E`. This proves the mode is set before the app draws anything.
 4. **On every page:** the toggle shows on all five sections and on a record page.
 5. **Colors follow the mode** (in dark mode):
    - the rail stays Midnight
    - on the pipeline, the Won pill is Sea Mist with Midnight text, and the Lost pill is `#3A5560`
    - on the dashboard, the Deals won bars are Sea Mist
-   - the New deal dialog is black
-   - a message after Mark won is dark
+   - on the contacts list, the Lead pill is `#3A5560` with Sea Mist text
+   - the New deal dialog is dark teal
+   - a message after Mark won is dark teal
 6. **No console errors** in dark mode, through the existing check in `fixtures.ts`.
 
 **`e2e/app.spec.ts`:** also screenshots the dashboard and the pipeline in dark mode, next to the existing light ones in `test-results/screens/`.
