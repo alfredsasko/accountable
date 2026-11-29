@@ -58,7 +58,8 @@
 - **Design: spec updated.** `docs/spec.md` now describes the product with dark mode (sections 1.1, 2.1 to 2.4, 3.1, 3.2, 3.6, 4 and 5). The color table has a Light and a Dark column.
   - **Agreed: the dark palette.** `ink-muted` `#8FA7AE`, `cerulean-text` `#5BBFE0`, `raspberry-text` `#F47A96`, and the Lost grey `#3A5560` with Sea Mist text. All text passes 4.5:1 on the dark page and on black panels. The weakest pair is Sea Mist on the Lost grey, at about 5.5:1.
   - **Agreed: the other design choices.** `cerulean-text` and `raspberry-text` split into `-text` and `-fill` tokens, because the dark text shade is too light to sit behind white text. Lead status and quiet fills share the Lost grey (`quiet` token), so Lead doesn't look like Won. In dark mode the Won column tint is Sea Mist at 8% and Lost is the grey at 30%, which are starting values to check on the screenshots. The toggle shows the mode it switches to ("Dark" with a moon, "Light" with a sun). The sidebar stays Midnight.
-- **Next:** write `docs/changes/dark-mode/plan.md`.
+- **Plan: written.** `docs/changes/dark-mode/plan.md` covers the files that change, five phases (a light baseline, then token split, dark colors, toggle, and proof), the risks, and the unit, integration and end-to-end tests. Frontend only, with no new dependencies.
+- **Next:** agree the plan, then build phase 0.
 
 ## Ideas for later
 
