@@ -109,6 +109,8 @@
 - **Pipeline:** show the deal's contact on each deal tile.
 - **Pipeline:** make the tile's links point to the right page: organization name opens the organization, contact name opens the contact, anywhere else opens the deal.
 - **Contacts:** show each contact's open deals count and open deal value.
+- **Dashboard:** give Recent activity banded rows, like the follow-ups, deals, contacts and organizations tables.
+- **Dashboard:** give each series one color across the charts, since Revenue won and Deals won now differ (green, then white).
 
 ## How to run it
 
