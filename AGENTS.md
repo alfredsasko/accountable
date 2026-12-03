@@ -29,6 +29,10 @@ Vitest can't check how things look: it empties CSS imports, and jsdom doesn't ap
 
 All three always run, so one run shows every failure. The run ends with four tables: a summary (how many checks and test suites passed and failed, and the total time), the checks, the tests (duration, result, passed, failed and skipped) and the unit test coverage. A test left with `.only` fails the run.
 
+Test mode stands in for Supabase, so code that runs only against Supabase (the token check, fetching its keys) needs tests of its own with a stand-in key set, as in `backend/tests/unit/test_auth.py`. Twice a bug hid there: Supabase's clock difference, and an outage that signed everyone out.
+
+In an end-to-end test, wait for what you act on to be ready (the board loaded, the focus moved) before the next step, and run a new or changed test 20 times: `npm run test:e2e -- <file> --repeat-each=20`. Two tests failed about 1 run in 20 without this.
+
 ## Checks
 
 `npm run check` runs the checks at the same time, then the tests, and fails if any fails. `scripts/run.mjs` runs both commands:
@@ -39,7 +43,7 @@ All three always run, so one run shows every failure. The run ends with four tab
 - Secrets: gitleaks over the git history and the working tree. The git-ignored `.env` is allowed
 - `npm test`, with unit test coverage of at least 80% for both pytest and Vitest
 
-`npm run check:quick` runs the same without the end-to-end tests. `npm run check:supabase` checks the three test accounts, and that sign-ups are off, on the real Supabase. Run it only by hand: it needs the internet and the settings in `.env`, and Supabase limits sign-ins. `npm run format` fixes the formatting. Don't weaken a rule to make a check pass: fix the code, or ask first.
+`npm run check:quick` runs the same without the end-to-end tests. `npm run check:supabase` checks the three test accounts, and that sign-ups are off, on the real Supabase. Run it only by hand: it needs the internet and the settings in `.env`, and Supabase limits sign-ins. When the app relies on something set in Supabase's dashboard, list it in `docs/specs/deployment.md` (Supabase project settings), and check it in `check:supabase` if Supabase's API shows it. Twice that was wrong or unrecorded: the test accounts had the public password, and sign-ups being off wasn't written down. `npm run format` fixes the formatting. Don't weaken a rule to make a check pass: fix the code, or ask first.
 
 Run `npm run check` before you call a piece of work done.
 

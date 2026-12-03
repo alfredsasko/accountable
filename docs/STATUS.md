@@ -185,6 +185,16 @@
   - **Kept, with the person's OK: leaked password protection off.** Supabase offers it only on the Pro plan, and the project is on the free plan. People don't pick their own passwords at sign-up, since a teammate adds them in the dashboard. The advisor will keep warning about it.
   - **Not a finding, noted by the reviewer:** whether Render's start command finds the `app` package is only known at the first deploy, still to do below.
   - `npm run check`: 742 tests pass (344 pytest, 332 Vitest, 66 Playwright).
+- **Harness improved** (`docs/IMPROVE.md`, after the review fixes):
+  - **Looked at:** this change's entries here, `plan.md` section 5, the review, and the earlier changes' reviews. The person confirmed the lint and type checks caught nothing during the build. The flaky tests below are what the test runs caught.
+  - **Framework defaults, twice:** any Host header reached the API (MVP) and FastAPI's `/docs` was open (here). `docs/REVIEW.md`'s security pass now says to check what the frameworks serve or accept by default. The every-route test now catches extra routes: run against the old `main.py` it fails on `/docs` and `/openapi.json`, and it passes now.
+  - **Supabase-only code untested, twice in this change:** the clock difference and the outage that signed everyone out. `AGENTS.md` says such code needs tests with a stand-in key set. The new outage test fails on the old `core/auth.py` (401, not 503) and passes now.
+  - **Flaky end-to-end tests, twice in this change:** the pipeline board read before it loaded, and the user menu's arrow keys pressed before the focus moved. `AGENTS.md` says to wait for what the test acts on, and to run a new test 20 times with `--repeat-each=20` (tried with 3).
+  - **Supabase dashboard state wrong or unrecorded, twice:** the test accounts had the public password, and sign-ups being off wasn't written down. `AGENTS.md` says to list such settings in `deployment.md` and check them in `check:supabase` where Supabase's API shows them.
+  - **Left open, twice:** four review findings in dark mode, and Supabase's leaked-password warning here. `docs/REVIEW.md` now says warnings from other tools end fixed or kept too.
+  - **Out of date:** nothing found in `AGENTS.md`, `docs/REVIEW.md`, `docs/TECH_STACK.md` or the subagents.
+  - **`docs/IMPROVE.md`:** step 1 now points to `plan.md`'s changes while building, which had more than the one-line commit messages. Step 2 says how to run a test against old code without touching the working tree, since the venv imports the real `backend/app` otherwise and the test passed for the wrong reason.
+  - **Only suggested, for the person:** the one-second load check failed again in this change (Deals at 1.03 and 1.07 s, with all suites running at once), after flaking in the MVP and in CI. `AGENTS.md` says not to loosen a rule without asking, so it's unchanged.
 - **Still to do, by the person:**
   - Try the app on the team's data with `npm start`: the History panels, and who moved each deal on its timeline.
   - Sign in as Jane Park with `npm start` and see her name in the user menu. `npm run check:supabase` already shows the app's token check reads it.
