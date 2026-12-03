@@ -53,7 +53,7 @@ test('every screen shows sample data, fits at 1280 with its top bar and loads wi
 }) => {
   test.setTimeout(120_000)
   const all = await screens(api)
-  // A first visit to each warms Vite up.
+  // A first visit to each warms the servers and the browser up.
   for (const screen of all) {
     await page.goto(screen.path)
     await expect(content(page, screen)).toBeVisible()

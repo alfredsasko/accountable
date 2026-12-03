@@ -104,8 +104,11 @@ def sign_in(settings: CheckSettings, email: str, password: SecretStr) -> tuple[i
 
 
 def sign_out(settings: CheckSettings, session: dict[str, Any]) -> None:
-    """Ends the session the check started, so it leaves no signed-in session behind."""
-    _post(settings, "logout", {}, token=session["access_token"])
+    """Ends the session the check started, so it leaves no signed-in session behind.
+    Only that one: with no scope, Supabase would end every session of the account,
+    signing out the developers using it too."""
+    status, answer = _post(settings, "logout?scope=local", {}, token=session["access_token"])
+    assert status == 204, f"Signing out failed ({status}): {answer.get('msg') or answer.get('error_description')}"
 
 
 def test_nobody_can_sign_up_or_sign_in_anonymously(settings):

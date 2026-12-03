@@ -6,6 +6,7 @@ from sqlalchemy import delete as sql_delete
 from app.activities import service as activities_service
 from app.contacts.schemas import ContactDeletePreview, ContactDetail, ContactIn, ContactOut, ContactPatch
 from app.core import clock
+from app.core.db import lock_deals
 from app.core.errors import Invalid, NotFound
 from app.core.people import who_columns
 from app.core.schemas import Ref
@@ -104,15 +105,23 @@ def delete_preview(conn: Connection, contact_id: int) -> ContactDeletePreview:
 def delete_contact(conn: Connection, contact_id: int, by: str) -> ContactDeletePreview:
     """Keeps the contact's deals with no main contact, and deletes their own activities.
     Unlinking the deals counts as a change by the person who deleted the contact."""
+    lock_deals(conn)
+    # Locked until it's gone, so nothing can be linked to it meanwhile.
+    conn.execute(select(contacts.c.id).where(contacts.c.id == contact_id).with_for_update())
     preview = delete_preview(conn, contact_id)
     now = clock.now()
-    their_deals = conn.execute(select(deals.c.id).where(deals.c.main_contact_id == contact_id)).scalars().all()
-    conn.execute(
-        update(deals)
-        .where(deals.c.main_contact_id == contact_id)
-        .values(main_contact_id=None, updated_at=now, updated_by=by)
+    # Only the deals this update unlinked, not one someone moved elsewhere meanwhile.
+    unlinked = (
+        conn.execute(
+            update(deals)
+            .where(deals.c.main_contact_id == contact_id)
+            .values(main_contact_id=None, updated_at=now, updated_by=by)
+            .returning(deals.c.id)
+        )
+        .scalars()
+        .all()
     )
-    for deal_id in their_deals:
+    for deal_id in unlinked:
         history.add(conn, "deal", deal_id, ["main_contact_id"], by, now)
     history.forget(conn, "contact", [contact_id])
     activities_service.delete_for_contact(conn, contact_id)

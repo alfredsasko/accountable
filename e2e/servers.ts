@@ -2,12 +2,12 @@ import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import path from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
-import { API_PORT, BUILT, NOW, WEB_PORT } from '../playwright.config'
+import { API_PORT, NOW, WEB_PORT } from '../playwright.config'
 
 export type Servers = { apiUrl: string; webUrl: string; stop: () => Promise<void> }
 
 /**
- * Starts an API server and a Vite server for one Playwright worker, on ports and
+ * Starts an API server and a web server for one Playwright worker, on ports and
  * a database of its own, so workers run in parallel without sharing data. The API
  * runs in test mode: the test sign-in, on SQLite, never touching Supabase.
  */
@@ -23,27 +23,31 @@ export async function startServers(index: number): Promise<Servers> {
     {
       env: { ...process.env, DATABASE_URL: `sqlite:///${database}`, ACCOUNTABLE_NOW: NOW, ACCOUNTABLE_TEST: '1' },
     },
-    /Application startup complete/,
+    // Logged once the port is taken. "Application startup complete" comes before,
+    // so a port still held by an earlier run's server went unnoticed, and the tests
+    // reached that server, whose database was gone.
+    /Uvicorn running on/,
   )
-  // In CI, `vite preview` serves the app built by e2e/build.ts, with the same
-  // proxy to the API. Otherwise it's the dev server: Vite allows one per project
-  // unless the lock is bypassed, and each gets its own cache so they don't
-  // rebuild the same files at once.
+  // `vite preview` serves the app built by e2e/build.ts, with the same proxy to
+  // the API as the dev server. Vite allows one per project unless the lock is
+  // bypassed; each worker has its own port, so they don't clash.
   const vite = path.resolve('node_modules/vite/bin/vite.js')
-  const web = await start(
-    process.execPath,
-    BUILT ? [vite, 'preview', '--port', String(webPort)] : [vite, '--mode', 'e2e', '--bypass-lock'],
-    {
-      cwd: 'frontend',
-      env: {
-        ...process.env,
-        ACCOUNTABLE_WEB_PORT: String(webPort),
-        ACCOUNTABLE_API_PORT: String(apiPort),
-        ACCOUNTABLE_NO_OPEN: '1',
-        ACCOUNTABLE_VITE_CACHE: `node_modules/.vite-e2e-${index}`,
+  const web = await stopIfFails(
+    api,
+    start(
+      process.execPath,
+      [vite, 'preview', '--port', String(webPort), '--bypass-lock'],
+      {
+        cwd: 'frontend',
+        env: {
+          ...process.env,
+          ACCOUNTABLE_WEB_PORT: String(webPort),
+          ACCOUNTABLE_API_PORT: String(apiPort),
+          ACCOUNTABLE_NO_OPEN: '1',
+        },
       },
-    },
-    /Local:\s+http:\/\/127\.0\.0\.1/,
+      /Local:\s+http:\/\/127\.0\.0\.1/,
+    ),
   )
   return {
     apiUrl: `http://127.0.0.1:${apiPort}/api/`,
@@ -79,6 +83,16 @@ function start(command: string, args: string[], options: SpawnOptions, ready: Re
       if (!started) reject(new Error(`${command} stopped with code ${code} before it was ready:\n${log}`))
     })
   })
+}
+
+/** Stops the API server if the web server doesn't start, so it doesn't hold its port into the next run. */
+async function stopIfFails(api: ChildProcess, web: Promise<ChildProcess>): Promise<ChildProcess> {
+  try {
+    return await web
+  } catch (error) {
+    await stop(api)
+    throw error
+  }
 }
 
 function stop(child: ChildProcess): Promise<void> {

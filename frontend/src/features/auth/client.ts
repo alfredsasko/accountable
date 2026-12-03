@@ -1,14 +1,27 @@
 /** What a sign-in client does, and the one for Supabase Auth. The test one is in testClient.ts. */
-import { AuthClient, isAuthApiError, type Session } from '@supabase/auth-js'
+import { AuthClient, isAuthApiError, isAuthRetryableFetchError, type Session } from '@supabase/auth-js'
 
 export type SessionUser = { id: string; email: string; name: string }
 export type SignedIn = { token: string; user: SessionUser }
 
 export interface SignInClient {
-  /** The session saved in this browser, renewed first if its token has run out. */
+  /** The session saved in this browser, renewed first if its token has run out.
+   *  Throws SessionUnavailable if it can't be renewed for now. */
   getSession(): Promise<SignedIn | null>
   signIn(email: string, password: string): Promise<SignedIn>
   signOut(): Promise<void>
+  /** Tells the listener who's signed in when that changes without this tab doing it:
+   *  another tab signed in or out, or the session ended on its own. */
+  onChange(listener: (user: SessionUser | null) => void): void
+}
+
+/** The session is still saved, but its token ran out and can't be renewed for now,
+ *  such as while Supabase can't be reached. It isn't signed out. */
+export class SessionUnavailable extends Error {
+  constructor() {
+    super("Can't renew the sign-in right now.")
+    this.name = 'SessionUnavailable'
+  }
 }
 
 /** Why signing in failed: the wrong email or password, or the service can't be reached. */
@@ -42,8 +55,12 @@ export function supabaseClient(url: string, publishableKey: string): SignInClien
   })
   return {
     async getSession() {
-      const { data } = await auth.getSession()
-      return data.session ? fromSession(data.session) : null
+      const { data, error } = await auth.getSession()
+      if (data.session) return fromSession(data.session)
+      // Supabase keeps the session when renewing it fails for a reason that may pass,
+      // but answers with none. Taken as signed out, it would end the session for good.
+      if (isAuthRetryableFetchError(error)) throw new SessionUnavailable()
+      return null
     },
     async signIn(email, password) {
       const { data, error } = await auth.signInWithPassword({ email, password }).catch(() => {
@@ -57,6 +74,10 @@ export function supabaseClient(url: string, publishableKey: string): SignInClien
     },
     async signOut() {
       await auth.signOut({ scope: 'local' })
+    },
+    onChange(listener) {
+      // Supabase tells every tab of this browser, this one included.
+      auth.onAuthStateChange((_event, session) => listener(session ? fromSession(session).user : null))
     },
   }
 }

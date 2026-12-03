@@ -16,6 +16,8 @@ import { CLOSED_STAGES, STAGES, stageChangeMessage, usualProbability, type Stage
 import type { Deal, DealSaved } from '@/features/deals/types'
 
 const WHOLE = /^\d+$/
+// The most the database holds, as the backend checks (deals/schemas.py).
+const MAX_VALUE = 2_147_483_647
 // The same message as the backend's.
 const CLOSED_NEEDS_DATE = 'A won or lost deal needs a close date.'
 // Commas, spaces and a dollar sign are allowed while typing, such as $12,500.
@@ -26,7 +28,10 @@ const fields = z.object({
   organization_id: z.string().min(1, 'Choose an organization.'),
   main_contact_id: z.string(),
   stage: z.enum(['new', 'qualified', 'proposal', 'negotiation', 'won', 'lost']),
-  value: z.string().refine((v) => WHOLE.test(number(v)), 'Enter a whole number, 0 or more.'),
+  value: z
+    .string()
+    .refine((v) => WHOLE.test(number(v)), 'Enter a whole number, 0 or more.')
+    .refine((v) => Number(number(v)) <= MAX_VALUE, `Enter ${MAX_VALUE.toLocaleString('en-US')} or less.`),
   // Fixed, and so not checked, at Won and Lost
   probability: z.string().optional(),
   close_date: z.string(),

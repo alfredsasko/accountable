@@ -76,13 +76,14 @@ class TestModeTokens:
 
 class SupabaseTokens:
     """Tokens from the Supabase project, checked against its public signing keys.
-    The keys are fetched on the first check and cached, so starting the app never
-    needs Supabase."""
+    The keys are fetched on the first check, so starting the app never needs Supabase,
+    and kept for 5 minutes. Only the whole key set is kept, never single keys: PyJWT
+    keeps those until restart, so a key Supabase withdrew would still be trusted."""
 
     def __init__(self, supabase_url: str):
         base = supabase_url.rstrip("/")
         self.issuer = f"{base}/auth/v1"
-        self.keys = jwt.PyJWKClient(f"{self.issuer}/.well-known/jwks.json", cache_keys=True)
+        self.keys = jwt.PyJWKClient(f"{self.issuer}/.well-known/jwks.json", cache_keys=False)
 
     def check(self, token: str) -> User:
         try:

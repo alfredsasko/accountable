@@ -12,6 +12,7 @@ from sqlalchemy import delete as sql_delete
 from app.activities import service as activities_service
 from app.contacts import service as contacts_service
 from app.core import clock
+from app.core.db import lock_deals
 from app.core.errors import Invalid, NotFound
 from app.dashboard.periods import quarter_end, quarter_start
 from app.deals.schemas import (
@@ -38,8 +39,13 @@ CLOSED_NEEDS_DATE = "A won or lost deal needs a close date."
 # ---------- Reading ----------
 
 
-def _row(conn: Connection, deal_id: int):
-    row = conn.execute(deal_select().where(deals.c.id == deal_id)).first()
+def _row(conn: Connection, deal_id: int, *, lock: bool = False):
+    """The deal. With lock, nobody else can change it until this save commits, so
+    what the save checks and records is what it changes."""
+    query = deal_select().where(deals.c.id == deal_id)
+    if lock:
+        query = query.with_for_update(of=deals)
+    row = conn.execute(query).first()
     if row is None:
         raise NotFound("Deal")
     return row
@@ -89,15 +95,13 @@ def _place(conn: Connection, deal_id: int, stage: str, index: int | None) -> Non
     With no index, the deal goes to the top. An index counts the cards the board
     shows in the column, so for Won and Lost it counts this quarter's cards only.
     The deal goes just before the card at that index, or just after the last
-    card shown.
+    card shown. The caller holds lock_deals(), so the column can't change meanwhile,
+    even when it's empty.
     """
-    # The column's rows stay locked until the move commits, so two moves at once
-    # can't give two cards the same position. SQLite, with one writer, ignores it.
     rows = conn.execute(
         select(deals.c.id, deals.c.close_date)
         .where(deals.c.stage == stage, deals.c.id != deal_id)
         .order_by(deals.c.position, deals.c.id)
-        .with_for_update()
     ).all()
     ids = [row.id for row in rows]
     slot = 0
@@ -128,7 +132,7 @@ def change_stage(conn: Connection, deal_id: int, new_stage: str, by: str, index:
     3. at Won or Lost, sets the close date to today
     4. at Won, makes the main contact a customer if they aren't one yet
     The deal goes to the index given, or to the top of its new column. The
-    caller keeps the deal's history entry.
+    caller holds lock_deals() and keeps the deal's history entry.
     """
     row = _row(conn, deal_id)
     if new_stage == row.stage:
@@ -160,6 +164,8 @@ def change_stage(conn: Connection, deal_id: int, new_stage: str, by: str, index:
 
 
 def move_deal(conn: Connection, deal_id: int, data: MoveIn, by: str) -> MoveOut:
+    lock_deals(conn)
+    _row(conn, deal_id, lock=True)
     before = history.snapshot(conn, "deal", deal_id)
     effects = change_stage(conn, deal_id, data.stage, by, data.index)
     history.note(conn, "deal", deal_id, before, by)
@@ -172,6 +178,7 @@ def move_deal(conn: Connection, deal_id: int, data: MoveIn, by: str) -> MoveOut:
 def create_deal(conn: Connection, data: DealIn, by: str) -> DealOut:
     """A deal created at Won or Lost gets today's close date if it has none, and
     at Won its main contact becomes a customer. No stage change is recorded."""
+    lock_deals(conn)
     _check_links(conn, data.model_dump())
     today = clock.today()
     now = clock.now()
@@ -210,7 +217,8 @@ def update_deal(conn: Connection, deal_id: int, data: DealPatch, by: str) -> Dea
     close date in the request are applied on top. Won and Lost keep 100% and 0%.
     The answer carries the stage change's effects, for the frontend's message.
     The whole save is one history entry, naming every field it changed."""
-    row = _row(conn, deal_id)
+    lock_deals(conn)
+    row = _row(conn, deal_id, lock=True)
     before = history.snapshot(conn, "deal", deal_id)
     sent = data.sent()
     _check_links(conn, sent)

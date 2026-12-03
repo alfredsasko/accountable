@@ -7,7 +7,7 @@ from typing import Annotated
 
 import anyio
 from fastapi import Depends, Request
-from sqlalchemy import Connection, Engine, create_engine, event, make_url
+from sqlalchemy import Connection, Engine, create_engine, event, func, make_url, select
 from sqlalchemy.exc import OperationalError
 
 
@@ -84,6 +84,21 @@ def _request_conn(
 ) -> Iterator[Connection]:
     with request.app.state.engine.begin() as conn:
         yield conn
+
+
+# Names the lock in lock_deals(). Any number would do.
+DEALS_LOCK = 1
+
+
+def lock_deals(conn: Connection) -> None:
+    """Saves that change deals take turns from here until they commit: creating,
+    editing and moving a deal, and deleting an organization or contact, which unlinks
+    its deals. Each takes it before any other lock, so two saves can't wait on each
+    other. Postgres runs requests side by side, and a row lock can't hold a stage
+    with no deals yet: two cards moved into it at once would both get position 0.
+    SQLite takes one request at a time anyway."""
+    if conn.dialect.name == "postgresql":
+        conn.execute(select(func.pg_advisory_xact_lock(DEALS_LOCK)))
 
 
 # The transaction commits before the answer is sent, so a refetch right after a

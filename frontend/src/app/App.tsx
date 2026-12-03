@@ -56,8 +56,9 @@ export default function App({ client = defaultClient }: { client?: QueryClient }
         <BrowserRouter>
           <AppRoutes />
         </BrowserRouter>
+        {/* Inside the gate, so a message naming a record never shows on the sign-in screen */}
+        <Messages />
       </AuthGate>
-      <Messages />
     </QueryClientProvider>
   )
 }

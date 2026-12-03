@@ -9,13 +9,34 @@
 //   settings in .env, signing in with a Supabase account.
 import { spawn } from 'node:child_process'
 import { rmSync } from 'node:fs'
+import { createServer } from 'node:net'
 
 const DATABASE = 'data/dev.db'
+const API_PORT = 8000
 const SERVERS = 'concurrently --kill-others --names api,web "npm:dev:api" "npm:dev:web"'
+
+/** Takes the API's port, or stops if it's taken: another `npm run dev` may be
+ *  running on the database this one is about to delete. */
+function takeApiPort() {
+  return new Promise((resolve) => {
+    const server = createServer()
+    server.once('error', () => {
+      console.error(
+        `Port ${API_PORT} is in use, so another npm run dev may be running. Stop it first: ` +
+          `starting again would delete its database (${DATABASE}).`,
+      )
+      process.exit(1)
+    })
+    server.listen(API_PORT, '127.0.0.1', () => resolve(server))
+  })
+}
 
 let env = process.env
 if (!process.argv.includes('--supabase')) {
+  // Held while the database is deleted, and let go just before the API takes it.
+  const port = await takeApiPort()
   for (const suffix of ['', '-journal', '-wal', '-shm']) rmSync(DATABASE + suffix, { force: true })
+  await new Promise((resolve) => port.close(resolve))
   env = { ...process.env, ACCOUNTABLE_TEST: '1', DATABASE_URL: `sqlite:///${DATABASE}` }
 }
 

@@ -50,6 +50,12 @@ def test_value_and_probability_limits(api):
     assert api.post("/deals", {**base, "value": 10.5}, status=422)["errors"] == {"value": "Enter a whole number."}
     assert api.post("/deals", {**base, "value": "100"}, status=422)["errors"] == {"value": "Enter a whole number."}
     assert api.post("/deals", {**base, "value": 0})["value"] == 0
+    # The most Postgres's integer column holds, which SQLite would go past.
+    biggest = api.post("/deals", {**base, "value": 2_147_483_647})
+    assert biggest["value"] == 2_147_483_647
+    too_big = {"value": "Enter 2,147,483,647 or less."}
+    assert api.post("/deals", {**base, "value": 2_147_483_648}, status=422)["errors"] == too_big
+    assert api.patch(f"/deals/{biggest['id']}", {"value": 2_147_483_648}, status=422)["errors"] == too_big
     assert api.post("/deals", {**base, "value": 1, "probability": 101}, status=422)["errors"] == {
         "probability": "Enter 100 or less."
     }

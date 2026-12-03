@@ -1,5 +1,5 @@
 /** A fetch wrapper: JSON in and out, the sign-in token, field errors from a 422,
- *  an "unreachable" error, and a signal when the server says the sign-in has ended. */
+ *  an "unreachable" error, and ending the session when the server refuses it. */
 
 export type FieldErrors = Record<string, string>
 
@@ -30,20 +30,35 @@ function unreachable(status = 0): ApiError {
   return new ApiError("Can't reach Accountable.", { status, unreachable: true })
 }
 
-// The sign-in's token, taken just before each request so an expired one is
-// renewed first. Set by features/auth/session.ts.
-let accessToken: () => Promise<string | null> = async () => null
-
-export function setAccessTokenSource(source: () => Promise<string | null>) {
-  accessToken = source
+/** The session a request is sent for. Set by features/auth/session.ts. */
+export type RequestSession = {
+  token: string | null
+  /** Still the session signed in here: nobody has signed out or in since. */
+  isCurrent: () => boolean
+  /** The server refused its token (a 401), so the session has ended. */
+  refused: () => void
 }
 
-// Told when the server refuses a request because the sign-in has ended (a 401).
-const signedOutListeners = new Set<() => void>()
+// Taken just before each request, so an expired token is renewed first. Until
+// features/auth/session.ts sets it, as in component tests, requests carry no token.
+let currentSession: () => Promise<RequestSession> = async () => ({
+  token: null,
+  isCurrent: () => true,
+  refused: () => {},
+})
 
-export function onSignedOut(listener: () => void): () => void {
-  signedOutListeners.add(listener)
-  return () => signedOutListeners.delete(listener)
+export function setSessionSource(source: () => Promise<RequestSession>) {
+  currentSession = source
+}
+
+// The same words as the server's when it can't check a sign-in.
+const CANT_CHECK_SIGN_IN = "Can't check the sign-in right now. Try again."
+
+/** The answer to a request from a session that has ended: it never settles, so
+ *  nothing it would set off (a message, a cache write, signing out) reaches whoever
+ *  is signed in now. */
+function dropped<T>(): Promise<T> {
+  return new Promise<T>(() => {})
 }
 
 export function isUnreachable(error: unknown): boolean {
@@ -57,11 +72,24 @@ export function isWorthRetrying(error: unknown): boolean {
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
+async function readJson(response: Response): Promise<unknown> {
+  if (response.status === 204) return undefined
+  try {
+    return await response.json()
+  } catch {
+    return null
+  }
+}
+
 export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const session = await currentSession().catch(() => {
+    // The token can't be renewed for now. Sent without one, it would sign the person out.
+    throw new ApiError(CANT_CHECK_SIGN_IN, { status: 503 })
+  })
+  if (!session.isCurrent()) return dropped()
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  const token = await accessToken()
-  if (token) headers.Authorization = `Bearer ${token}`
+  if (session.token) headers.Authorization = `Bearer ${session.token}`
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
@@ -70,20 +98,15 @@ export async function request<T>(method: Method, path: string, body?: unknown): 
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
+    if (!session.isCurrent()) return dropped()
     throw unreachable()
   }
-  if (response.status === 401) signedOutListeners.forEach((listener) => listener())
+  if (response.status === 401) session.refused()
+  const data = await readJson(response)
+  if (!session.isCurrent()) return dropped()
 
   if (response.status === 503 && response.headers.get('x-accountable-unreachable')) {
     throw unreachable(503)
-  }
-  if (response.status === 204) return undefined as T
-
-  let data: unknown = null
-  try {
-    data = await response.json()
-  } catch {
-    data = null
   }
   if (!response.ok) {
     const payload = (data ?? {}) as { errors?: FieldErrors; detail?: unknown }

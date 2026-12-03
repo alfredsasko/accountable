@@ -35,7 +35,7 @@ def _message(error: dict[str, Any]) -> str:
     if kind == "greater_than_equal":
         return f"Enter {ctx.get('ge')} or more."
     if kind == "less_than_equal":
-        return f"Enter {ctx.get('le')} or less."
+        return f"Enter {ctx.get('le'):,} or less."
     if kind in ("date_type", "date_parsing", "date_from_datetime_parsing", "date_from_datetime_inexact"):
         return "Enter a date as YYYY-MM-DD."
     if kind in ("datetime_type", "datetime_parsing", "datetime_from_date_parsing"):

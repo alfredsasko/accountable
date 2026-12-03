@@ -9,7 +9,10 @@ from app.core.schemas import Input, Model, Ref, UtcDateTime, not_null, required_
 from app.deals.stages import Stage, days_late, expected_revenue, set_by_hand
 from app.tables import contacts, deals, organizations
 
-Value = Annotated[int, Field(strict=True, ge=0)]
+# The most Postgres's integer column holds. A bigger value would fail there as a
+# server error, though SQLite, with no such limit, would take it.
+MAX_VALUE = 2_147_483_647
+Value = Annotated[int, Field(strict=True, ge=0, le=MAX_VALUE)]
 Probability = Annotated[int, Field(strict=True, ge=0, le=100)]
 Index = Annotated[int, Field(strict=True, ge=0)]
 

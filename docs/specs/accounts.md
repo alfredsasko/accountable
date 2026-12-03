@@ -63,6 +63,8 @@ Signed out, every address in the app shows the sign-in screen instead of the pag
 - The app renews the sign-in in the background, so nobody is signed out halfway through their work.
 - If the sign-in can't be renewed, such as when the person was removed in Supabase, the next request is refused and the app goes to the sign-in screen with "You've been signed out. Sign in again." Anything typed into an open form is lost.
 - If Supabase is down and the server can't check a sign-in, nobody is signed out. The request fails like any other server error, and loading is tried again.
+- The same goes when the sign-in has run out and Supabase can't renew it for the moment: nobody is signed out, and nothing is sent without it. The request fails with "Can't check the sign-in right now. Try again.", loading is tried again, and it works once Supabase answers.
+- **Tabs:** all the tabs of one browser share the sign-in. Signing out in one tab signs out the others too, with "You've been signed out. Sign in again." Signing in, as anyone, in one tab signs in the others, on the page each was showing. A tab that changes person drops what it had loaded and any open form, so nothing typed or shown for one person is ever saved or seen as another's.
 
 ## User menu
 
@@ -88,4 +90,4 @@ How each mode looks is in [design.md](design.md#brand-applied).
 ## Signing out
 
 - "Sign out" in the user menu ends the session in this browser and opens the sign-in screen. There's no message.
-- Everything the app had loaded is cleared, so the next person to sign in on this browser never sees the last person's screens, even for a moment.
+- Everything the app had loaded is cleared, so the next person to sign in on this browser never sees the last person's screens, even for a moment. Messages go too, such as one naming a deal just won, and an answer to a save still on its way when the person signed out shows nothing and changes nothing on screen.

@@ -1,10 +1,14 @@
-"""The settings: required outside test mode, SQLite only in test mode, and
-.env before the shell."""
+"""The settings: required outside test mode, SQLite only in test mode, .env
+before the shell, and errors that never print the database password."""
+
+import traceback
 
 import pytest
 from pydantic import ValidationError
 
 from app.core.config import Settings
+from app.main import create_app
+from app.seed.__main__ import main as seed
 from tests.conftest import SUPABASE, make_settings
 
 FROM_FILE = "postgresql://user:password@from-file.example:5432/postgres"
@@ -54,6 +58,15 @@ def test_test_mode_never_reads_env_file(env_file, monkeypatch):
     assert settings.supabase_url == ""
 
 
+def test_test_mode_never_opens_env_file(env_file, monkeypatch):
+    # Not only are its values left out: a file that can't be read, here one that
+    # isn't text, would stop the tests and `npm run dev` from starting.
+    (env_file / ".env").write_bytes(b"DATABASE_URL=\x81\xfe\xff\n")
+    monkeypatch.setenv("ACCOUNTABLE_TEST", "1")
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///data/test.db")
+    assert Settings().database_url == "sqlite:///data/test.db"
+
+
 def test_a_test_mode_value_that_isnt_yes_or_no_is_refused(env_file, monkeypatch):
     monkeypatch.setenv("ACCOUNTABLE_TEST", "maybe")
     with pytest.raises(ValidationError, match="ACCOUNTABLE_TEST"):
@@ -86,3 +99,33 @@ def test_renders_own_address_is_an_allowed_host():
     )
     assert settings.hosts == ["localhost", "127.0.0.1", "accountable.onrender.com"]
     assert make_settings(test=True, database_url="sqlite:///data/test.db").hosts == ["localhost", "127.0.0.1"]
+
+
+# A made-up database password, which no error may ever print.
+PASSWORD = "pw-4417"
+# Short, as pydantic shortens long values in its errors.
+WITH_PASSWORD = f"postgresql://u:{PASSWORD}@db/x"
+
+
+def printed(error: BaseException) -> str:
+    """What Python prints when the error stops the app or the seed command."""
+    return "".join(traceback.format_exception(error))
+
+
+@pytest.mark.parametrize("start", [Settings, create_app, seed], ids=["settings", "app start", "npm run seed"])
+@pytest.mark.parametrize(
+    ("settings", "reason"),
+    [
+        ({"DATABASE_URL": WITH_PASSWORD}, "Missing settings: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY"),
+        ({"DATABASE_URL": WITH_PASSWORD, "ACCOUNTABLE_TEST": "1"}, "only runs on SQLite"),
+    ],
+    ids=["missing settings", "test mode on postgres"],
+)
+def test_a_settings_error_never_prints_the_database_password(tmp_path, monkeypatch, start, settings, reason):
+    monkeypatch.chdir(tmp_path)  # an empty folder, with no settings file
+    for name, value in settings.items():
+        monkeypatch.setenv(name, value)
+    with pytest.raises(ValidationError) as caught:
+        start()
+    assert reason in printed(caught.value)
+    assert PASSWORD not in printed(caught.value)

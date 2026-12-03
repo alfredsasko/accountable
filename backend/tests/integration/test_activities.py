@@ -156,6 +156,23 @@ def test_ticking_a_follow_up_counts_as_the_persons_change(api):
     assert ticked["updated_by"] == who(SAM)
 
 
+def test_a_save_that_changes_nothing_keeps_who_last_changed_it(api):
+    deal = api.deal("Fleet pilot")
+    task = api.activity("Called them", type="call", deal_id=deal["id"], follow_up_date="2026-11-24")
+    note = api.activity("Sent the deck", deal_id=deal["id"])
+    # The edit form sends the type, description and follow-up date back as they were.
+    # With no date, taking it away also takes "done" away, which wasn't ticked either.
+    for activity, form in (
+        (task, {"type": "call", "description": "Called them", "follow_up_date": "2026-11-24"}),
+        (note, {"type": "note", "description": "Sent the deck", "follow_up_date": None}),
+    ):
+        saved = api.as_person(SAM).patch(f"/activities/{activity['id']}", form)
+        assert (saved["updated_by"], saved["updated_at"]) == (who(JANE), activity["updated_at"])
+
+    changed = api.as_person(SAM).patch(f"/activities/{task['id']}", {"type": "call", "description": "Called twice"})
+    assert changed["updated_by"] == who(SAM)
+
+
 def test_timelines_show_who_added_each_activity_and_who_made_each_stage_change(api):
     contact = api.contact("Mara Okafor")
     deal = api.deal("Fleet pilot", main_contact_id=contact["id"])

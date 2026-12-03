@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { Fragment, useEffect, type ReactNode } from 'react'
 import SignInPage from './SignInPage'
 import { startSession, useAuthState } from './session'
 
@@ -14,5 +14,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   // While the saved session is read: only the page background, for a moment.
   if (auth.status === 'loading') return null
   if (auth.status === 'signedOut') return <SignInPage ended={auth.ended} />
-  return children
+  // A new person, signed in from another tab, gets the app afresh: no form left
+  // open with the last person's typing in it.
+  return <Fragment key={auth.user.id}>{children}</Fragment>
 }

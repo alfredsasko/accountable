@@ -168,6 +168,22 @@ def test_supabase_allows_its_clock_to_be_a_little_ahead(supabase):
         tokens.check(supabase_token(iat=datetime.now(UTC) + timedelta(minutes=5)))
 
 
+def test_supabase_stops_trusting_a_key_once_it_is_withdrawn(supabase, monkeypatch):
+    # A compromised key is withdrawn from the project's key set. Once the kept key set
+    # runs out (5 minutes), a token signed with it must be refused, even by a server
+    # that has used the key before.
+    tokens, _ = supabase
+    assert tokens.check(supabase_token("RS256")) == JANE
+    without_rs256 = {"keys": [key for key in PROJECT_JWKS["keys"] if key["kid"] != "RS256"]}
+    monkeypatch.setattr(tokens.keys, "fetch_data", lambda: without_rs256)
+    assert tokens.keys.jwk_set_cache is not None
+    monkeypatch.setattr(tokens.keys.jwk_set_cache, "lifespan", 0)  # the kept key set has run out
+
+    with pytest.raises(BadToken):
+        tokens.check(supabase_token("RS256"))
+    assert tokens.check(supabase_token("ES256")) == JANE
+
+
 def test_supabase_keys_that_cant_be_fetched_arent_a_bad_token(supabase, monkeypatch):
     # A bad token signs the person out, so an outage at Supabase mustn't look like one.
     tokens, _ = supabase

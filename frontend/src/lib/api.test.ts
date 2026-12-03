@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, api, isUnreachable, isWorthRetrying, onSignedOut, setAccessTokenSource } from '@/lib/api'
+import { ApiError, api, isUnreachable, isWorthRetrying, setSessionSource, type RequestSession } from '@/lib/api'
 
 function respond(status: number, body: unknown, headers: Record<string, string> = {}) {
   vi.stubGlobal(
@@ -8,9 +8,38 @@ function respond(status: number, body: unknown, headers: Record<string, string> 
   )
 }
 
+/** Requests are sent for this session, which the test can end. */
+function session(token: string | null = 'jane-token') {
+  let ended = false
+  const current: RequestSession & { end: () => void } = {
+    token,
+    isCurrent: () => !ended,
+    refused: vi.fn(),
+    end: () => {
+      ended = true
+    },
+  }
+  setSessionSource(async () => current)
+  return current
+}
+
+/** Whether the call has answered, with a result or an error, within a moment. */
+async function settles(call: Promise<unknown>): Promise<boolean> {
+  const later = new Promise((resolve) => setTimeout(() => resolve('pending'), 50))
+  return (
+    (await Promise.race([
+      call.then(
+        () => 'settled',
+        () => 'settled',
+      ),
+      later,
+    ])) === 'settled'
+  )
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
-  setAccessTokenSource(async () => null)
+  session(null)
 })
 
 const sentHeaders = () => new Headers(vi.mocked(fetch).mock.calls[0][1]?.headers)
@@ -79,38 +108,80 @@ describe('api', () => {
   })
 
   it("sends the session's token", async () => {
-    setAccessTokenSource(async () => 'jane-token')
+    session('jane-token')
     respond(200, {})
     await api.get('/meta')
     expect(sentHeaders().get('Authorization')).toBe('Bearer jane-token')
   })
 
   it('sends no token without a session', async () => {
+    session(null)
     respond(200, {})
     await api.get('/meta')
     expect(sentHeaders().has('Authorization')).toBe(false)
   })
 
-  it('tells the signed-out listener about a 401', async () => {
-    const listener = vi.fn()
-    const stop = onSignedOut(listener)
+  it('tells the session the server refused its token with a 401', async () => {
+    const jane = session()
     respond(401, { detail: 'Not signed in' })
     const error = await failure(api.get('/deals'))
     expect(error.status).toBe(401)
-    expect(listener).toHaveBeenCalledTimes(1)
-    stop()
+    expect(jane.refused).toHaveBeenCalledTimes(1)
     respond(404, { detail: 'Deal not found' })
     await failure(api.get('/deals/9'))
-    expect(listener).toHaveBeenCalledTimes(1)
+    expect(jane.refused).toHaveBeenCalledTimes(1)
   })
 
   it("keeps the session when the server can't check the sign-in, and retries", async () => {
-    const listener = vi.fn()
-    const stop = onSignedOut(listener)
+    const jane = session()
     respond(503, { detail: "Can't check the sign-in right now. Try again." })
     const error = await failure(api.get('/deals'))
-    stop()
-    expect(listener).not.toHaveBeenCalled()
+    expect(jane.refused).not.toHaveBeenCalled()
     expect(isWorthRetrying(error)).toBe(true)
+  })
+
+  it("sends nothing when the token can't be renewed for now, and fails as worth retrying", async () => {
+    setSessionSource(() => Promise.reject(new Error("Can't renew the sign-in right now.")))
+    respond(200, {})
+    const error = await failure(api.post('/deals', { name: 'Acme renewal' }))
+    expect(fetch).not.toHaveBeenCalled()
+    expect(error.message).toBe("Can't check the sign-in right now. Try again.")
+    expect(isWorthRetrying(error)).toBe(true)
+  })
+
+  it('sends nothing for a session that has ended', async () => {
+    session().end()
+    respond(200, {})
+    expect(await settles(api.get('/deals'))).toBe(false)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [200, { id: 1, name: 'Acme renewal' }],
+    [401, { detail: 'Not signed in' }],
+    [500, { detail: 'Something went wrong on the server.' }],
+  ])('drops a %i answer that arrives after its session ended', async (status, body) => {
+    // Nothing it would set off, such as a message naming a deal, may reach the next person.
+    const jane = session()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        jane.end()
+        return new Response(JSON.stringify(body), { status })
+      }),
+    )
+    expect(await settles(api.post('/deals/1/move', { stage: 'won', index: 0 }))).toBe(false)
+  })
+
+  it('drops a failed fetch for a session that has ended', async () => {
+    const jane = session()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        jane.end()
+        throw new TypeError('Failed to fetch')
+      }),
+    )
+    expect(await settles(api.get('/deals'))).toBe(false)
   })
 })

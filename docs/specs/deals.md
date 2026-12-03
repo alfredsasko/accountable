@@ -12,7 +12,7 @@ Part of the [Accountable spec](../spec.md). The deal record, stages and probabil
 | Organization | link | Required. Left empty only when the organization is deleted (see [Stages and probability](#stages-and-probability)) |
 | Main contact | link | Optional. The picker lists the organization's contacts first, then everyone else |
 | Stage | New, Qualified, Proposal, Negotiation, Won, Lost | Required. New deals start at New, or at the stage of the column they're added in |
-| Value | whole US dollars, 0 or more | Required |
+| Value | whole US dollars, from 0 to 2,147,483,647, the most the database's whole-number column holds | Required |
 | Probability | whole percent, 0 to 100 | Comes from the stage and can be changed on open deals. Fixed at 100% for Won and 0% for Lost |
 | Close date | date | Optional while open: the expected date. Once the deal is won or lost, the actual date, and it's required |
 | Position | number | The deal's place in its pipeline column. Not shown |

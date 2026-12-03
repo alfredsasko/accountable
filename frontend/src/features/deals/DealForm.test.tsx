@@ -103,6 +103,11 @@ describe('DealForm', () => {
     await userEvent.type(field('Value ($)'), '12.5')
     await userEvent.click(save())
     expect(await screen.findByText('Enter a whole number, 0 or more.')).toBeInTheDocument()
+    // The most the database holds is 2,147,483,647.
+    await userEvent.clear(field('Value ($)'))
+    await userEvent.type(field('Value ($)'), '2,147,483,648')
+    await userEvent.click(save())
+    expect(await screen.findByText('Enter 2,147,483,647 or less.')).toBeInTheDocument()
     expect(calls.length).toBe(0)
 
     await userEvent.clear(field('Value ($)'))

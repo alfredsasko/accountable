@@ -1,5 +1,4 @@
 import type { Locator, Page } from '@playwright/test'
-import { BUILT } from '../playwright.config'
 import { PEOPLE, TEST_PASSWORD, expect, getJson, test } from './fixtures'
 
 // accounts.md: the user menu, the theme (Light, Dark or System, remembered in this
@@ -117,9 +116,8 @@ test.describe('with the device set to dark', () => {
     await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark')
     // The app itself never started.
     await expect(page.locator('#root')).toBeEmpty()
-    // The built app loads its CSS as a stylesheet, so the dark page shows too. The
-    // dev server sends the CSS through the blocked scripts, so it can't show there.
-    if (BUILT) await expect(pageColor(page)).toHaveCSS('background-color', DARK_PAGE)
+    // The built app loads its CSS as a stylesheet, so the dark page shows too.
+    await expect(pageColor(page)).toHaveCSS('background-color', DARK_PAGE)
   })
 })
 
@@ -190,6 +188,38 @@ test('signing out shows the sign-in screen, and signing in as Sam Lee never show
   await expect(menuButton(page)).toHaveAccessibleName('Account menu for Sam Lee')
   await expect(menuButton(page)).toHaveText('SL')
   expect(await page.evaluate(() => (window as unknown as { janeSeen: boolean }).janeSeen)).toBe(false)
+})
+
+test('signing out in one tab, then in as Sam Lee, takes the other tab with it', async ({ page, context, api }) => {
+  const deal = (await getJson<{ id: number; name: string }[]>(api, 'deals'))[0]
+  await openDashboard(page)
+  // Another tab of the same browser, where Jane has a deal's edit form open.
+  const other = await context.newPage()
+  await other.goto(`/deals/${deal.id}`)
+  await expect(other.getByRole('heading', { name: deal.name })).toBeVisible()
+  await other.getByRole('button', { name: 'Edit' }).click()
+  const dialog = other.getByRole('dialog', { name: 'Edit deal' })
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Typed by Jane')
+
+  await menuButton(page).click()
+  await page.getByRole('menuitem', { name: 'Sign out' }).click()
+  await expect(other.getByRole('form', { name: 'Sign in' })).toBeVisible()
+  await expect(other.getByRole('status').filter({ hasText: 'signed out' })).toHaveText(
+    "You've been signed out. Sign in again.",
+  )
+  await expect(dialog).toBeHidden()
+
+  const form = page.getByRole('form', { name: 'Sign in' })
+  await form.getByRole('textbox', { name: 'Email' }).fill(PEOPLE.sam)
+  await form.getByLabel('Password').fill(TEST_PASSWORD)
+  await form.getByRole('button', { name: 'Sign in' }).click()
+  await expect(menuButton(page)).toHaveAccessibleName('Account menu for Sam Lee')
+  // The other tab follows, on the page it was on, with no form left open.
+  await expect(menuButton(other)).toHaveAccessibleName('Account menu for Sam Lee')
+  await expect(other.getByRole('heading', { name: deal.name })).toBeVisible()
+  await expect(other.getByRole('dialog')).toHaveCount(0)
+  expect((await getJson<{ name: string }>(api, `deals/${deal.id}`)).name).toBe(deal.name)
+  await other.close()
 })
 
 test.describe('in dark mode', () => {

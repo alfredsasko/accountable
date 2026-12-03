@@ -78,7 +78,8 @@ def create_activity(conn: Connection, data: ActivityIn, by: str) -> ActivityOut:
 
 
 def update_activity(conn: Connection, activity_id: int, data: ActivityPatch, by: str) -> ActivityOut:
-    """Edits an activity, or ticks its follow-up done. Either counts as a change by the person."""
+    """Edits an activity, or ticks its follow-up done. Either counts as a change by the
+    person, unless it changes nothing: then who last changed it and when stay as they were."""
     current = _get(conn, activity_id)
     values = data.sent()
     # Taking away the follow-up date also takes away "done".
@@ -89,11 +90,12 @@ def update_activity(conn: Connection, activity_id: int, data: ActivityPatch, by:
     follow_up_date = values.get("follow_up_date", current.follow_up_date)
     if values.get("follow_up_done") and follow_up_date is None:
         raise Invalid({"follow_up_done": DONE_NEEDS_DATE})
-    if values:
+    changed = {name: value for name, value in values.items() if getattr(current, name) != value}
+    if changed:
         conn.execute(
             update(activities)
             .where(activities.c.id == activity_id)
-            .values(**values, updated_at=clock.now(), updated_by=by)
+            .values(**changed, updated_at=clock.now(), updated_by=by)
         )
     return _get(conn, activity_id)
 

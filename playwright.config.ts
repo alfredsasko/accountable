@@ -7,15 +7,13 @@ export const API_PORT = 8010
 export const WEB_PORT = 5183
 export const NOW = '2026-11-19T14:30:00'
 
-// In CI the tests run against the built app, as is usual there: the dev server
-// sends each source file on its own (about 150 for the dashboard), which on
-// GitHub's runner takes longer than the one-second load check allows. Locally
-// they run against the dev server, as `npm run dev` does.
-export const BUILT = !!process.env.CI
-
+// The tests run against the built app, as Render serves it: e2e/build.ts builds it
+// once, and each worker serves it with `vite preview`. The dev server sends each
+// source file on its own (about 150 for the dashboard), which took most of the
+// one-second load check, so it failed whenever the machine was busy.
 export default defineConfig({
   testDir: 'e2e',
-  globalSetup: BUILT ? './e2e/build.ts' : undefined,
+  globalSetup: './e2e/build.ts',
   // CI's runners have 4 cores, and each worker runs two servers and Chrome.
   workers: process.env.CI ? 2 : 4,
   fullyParallel: true,

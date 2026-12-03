@@ -39,6 +39,7 @@ function setup(answer?: Parameters<typeof server>[0], extra: React.ReactNode = n
 }
 
 const options = () => screen.getAllByRole('option')
+const box = () => screen.getByRole('combobox', { name: 'Search' })
 const location = () => screen.getByTestId('location')
 
 afterEach(() => vi.unstubAllGlobals())
@@ -153,6 +154,36 @@ describe('SearchBox', () => {
     answerSlowly!()
     await vi.waitFor(() => expect(options()).toHaveLength(1))
   })
+
+  it.each([
+    ['clicking outside, then in the box again', () => userEvent.click(document.body), () => userEvent.click(box())],
+    ['Escape, then an arrow key', () => userEvent.keyboard('{Escape}'), () => userEvent.keyboard('{ArrowDown}')],
+  ])(
+    'searches again when the list reopens after %s, keeping the last results meanwhile',
+    async (_how, close, reopen) => {
+      let deleted = false
+      setup(() => ({ status: 200, body: deleted ? { ...ACME, deals: [] } : ACME }))
+      const answerWith = vi.mocked(fetch).getMockImplementation()!
+      await userEvent.type(box(), 'acme')
+      expect(await screen.findAllByRole('option')).toHaveLength(7)
+      await close()
+      expect(screen.queryByRole('option')).toBeNull()
+
+      // While the list was closed, a teammate deleted the three deals it showed.
+      deleted = true
+      let answer: () => void = () => {}
+      vi.mocked(fetch).mockImplementation(async (url, init) => {
+        await new Promise<void>((resolve) => (answer = resolve))
+        return answerWith(String(url), init)
+      })
+      const sent = vi.mocked(fetch).mock.calls.length
+      await reopen()
+      await vi.waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBe(sent + 1))
+      expect(options()).toHaveLength(7)
+      answer()
+      await vi.waitFor(() => expect(options()).toHaveLength(4))
+    },
+  )
 
   it('"/" puts the focus in the box, but not from another field or with a dialog open', async () => {
     setup(undefined, <input aria-label="Other field" />)

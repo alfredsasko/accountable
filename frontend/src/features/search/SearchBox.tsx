@@ -104,6 +104,14 @@ export default function SearchBox() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  /** Opens the list. Reopened on the same text, it searches again, so a record a
+   *  teammate deleted or renamed meanwhile doesn't linger. The last results stay
+   *  until the new ones arrive. */
+  function reopen() {
+    if (!open && text.trim() !== '') void search.refetch()
+    setOpen(true)
+  }
+
   function openRow(row: Row) {
     setText('')
     setOpen(false)
@@ -114,7 +122,7 @@ export default function SearchBox() {
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
-      setOpen(true)
+      reopen()
       if (rows.length === 0) return
       const step = event.key === 'ArrowDown' ? 1 : -1
       setActive((current) => Math.min(Math.max(current + step, 0), rows.length - 1))
@@ -188,7 +196,7 @@ export default function SearchBox() {
           setOpen(true)
           setActive(-1)
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={reopen}
         onBlur={() => setOpen(false)}
         onKeyDown={onKeyDown}
       />

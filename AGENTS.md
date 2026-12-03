@@ -23,7 +23,7 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 1. pytest: backend unit and integration tests (`backend/tests/`)
 2. a type check, then Vitest: frontend unit and component tests (`*.test.ts(x)` beside the code)
-3. Playwright in Google Chrome: end-to-end tests (`e2e/`), on 4 workers. Each worker starts its own servers and database (`e2e/servers.ts`), so tests must not depend on each other
+3. Playwright in Google Chrome: end-to-end tests (`e2e/`), on 4 workers, against the built app (`vite build` once, then `vite preview` per worker). Each worker starts its own servers and database (`e2e/servers.ts`), so tests must not depend on each other
 
 Vitest can't check how things look: it empties CSS imports, and jsdom doesn't apply CSS variables. Check colors and layout in the end-to-end tests, from what Chrome draws. In Vitest, don't assert style strings, token names or a library's internal attributes. ESLint refuses `var(--…)` strings in frontend tests.
 
@@ -60,6 +60,6 @@ In `.claude/agents/`, both on Sonnet:
 
 - `reviewer`: reviews the branch against `docs/REVIEW.md` and reports findings by severity. Use it at Deploy
 - `ui-check`: screenshots each page of the running app (start `npm run dev` first: test mode, its own sample database, and the test sign-in for Jane Park) into `.playwright-mcp/` and reports anything broken, off-brand or off-spec
-- GitHub Actions (`.github/workflows/ci.yml`): on every push, gitleaks first, then `npm run check`. A failed run uploads the Playwright report. With `CI` set, the test suites run one after another, Playwright uses 2 workers, and the end-to-end tests run against the built app (`vite build` once, then `vite preview` per worker) instead of the dev server, because GitHub's 4-core runner is much slower than the local machine
+- GitHub Actions (`.github/workflows/ci.yml`): on every push, gitleaks first, then `npm run check`. A failed run uploads the Playwright report. With `CI` set, the test suites run one after another and Playwright uses 2 workers, because GitHub's 4-core runner is much slower than the local machine
 
 Update `docs/STATUS.md` when you finish a piece of work. When a change alters what the product does, update every area file in `docs/specs/` that it affects, in the same change. Update `docs/spec.md` too when the summary or the index changes, such as a new area file or something leaving "Not in the product". When something changes after `plan.md` is agreed, such as the person's correction or a review fix, update `plan.md` and the affected spec files in the same step and say why in `docs/STATUS.md`.

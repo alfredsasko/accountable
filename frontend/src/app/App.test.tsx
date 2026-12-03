@@ -68,3 +68,22 @@ describe('the top bar', () => {
     },
   )
 })
+
+describe('signing out', () => {
+  it('takes the messages away with the page', async () => {
+    // A fresh session, so signing out here leaves the other tests signed in.
+    vi.resetModules()
+    const { default: FreshApp } = await import('@/app/App')
+    const { signOut } = await import('@/features/auth/session')
+    render(<FreshApp />)
+    await screen.findByRole('main')
+    act(() => {
+      toast('Acme renewal won. Its close date is now today.')
+    })
+    expect(await screen.findByText('Acme renewal won. Its close date is now today.')).toBeInTheDocument()
+
+    await act(() => signOut())
+    expect(await screen.findByRole('form', { name: 'Sign in' })).toBeInTheDocument()
+    expect(screen.queryByText('Acme renewal won. Its close date is now today.')).toBeNull()
+  })
+})

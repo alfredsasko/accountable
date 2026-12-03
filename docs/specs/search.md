@@ -48,4 +48,5 @@ At the left of the [top bar](app.md#app-shell), on every page.
 - **Escape** closes the list. A second Escape clears the box.
 - **After opening a record,** the box clears and the list closes.
 - **Clicking outside** closes the list and keeps the text. Focusing the box again opens it.
+- **Reopening the list** on the same text, by focusing the box or with an arrow key after Escape, searches again, so a record a teammate deleted or renamed meanwhile doesn't linger. The last results stay until the new ones arrive.
 - **Screen readers** hear the box as a combobox, with the number of results, such as "7 results".

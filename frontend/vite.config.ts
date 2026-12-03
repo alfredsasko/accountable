@@ -9,8 +9,6 @@ const apiPort = Number(process.env.ACCOUNTABLE_API_PORT ?? 8000)
 
 export default defineConfig({
   plugins: [react()],
-  // Each end-to-end worker runs its own dev server, with its own cache.
-  cacheDir: process.env.ACCOUNTABLE_VITE_CACHE,
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

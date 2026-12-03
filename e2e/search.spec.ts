@@ -91,3 +91,20 @@ test('a deal added a moment ago is found', async ({ page, api }) => {
   await box(page).fill('QUOKKA')
   await expect(results(page).getByRole('option', { name: /Quokka pilot/ })).toBeVisible()
 })
+
+test('a record deleted while the list was closed is gone when the box is focused again', async ({ page, api }) => {
+  const org = (await getJson<Named[]>(api, 'organizations'))[0]
+  const created = await api.post('deals', { data: { name: 'Quokka pilot', organization_id: org.id, value: 5000 } })
+  expect(created.ok(), 'POST /api/deals').toBeTruthy()
+  const deal = (await created.json()) as Named
+  await page.goto('/')
+  await box(page).fill('quokka')
+  await expect(results(page).getByRole('option', { name: /Quokka pilot/ })).toBeVisible()
+  await box(page).blur()
+  await expect(results(page)).toBeHidden()
+
+  // A teammate deletes it meanwhile.
+  expect((await api.delete(`deals/${deal.id}`)).ok(), 'DELETE /api/deals').toBeTruthy()
+  await box(page).click()
+  await expect(results(page)).toHaveText("No matches for 'quokka'.")
+})

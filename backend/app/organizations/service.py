@@ -4,6 +4,7 @@ from sqlalchemy import Connection, and_, func, insert, select, update
 from sqlalchemy import delete as sql_delete
 
 from app.core import clock
+from app.core.db import lock_deals
 from app.core.errors import NotFound
 from app.core.people import who, who_columns
 from app.deals.schemas import DealOut, deal_select
@@ -108,16 +109,25 @@ def delete_preview(conn: Connection, organization_id: int) -> OrganizationDelete
 def delete_organization(conn: Connection, organization_id: int, by: str) -> OrganizationDeletePreview:
     """Keeps the organization's contacts and deals, with no organization. Unlinking
     them counts as a change by the person who deleted it."""
+    lock_deals(conn)
+    # Locked until it's gone, so nothing can be linked to it meanwhile: the database
+    # would unlink that record itself, with no history entry.
+    conn.execute(select(organizations.c.id).where(organizations.c.id == organization_id).with_for_update())
     preview = delete_preview(conn, organization_id)
     now = clock.now()
     for kind, table in (("contact", contacts), ("deal", deals)):
-        linked = conn.execute(select(table.c.id).where(table.c.organization_id == organization_id)).scalars().all()
-        conn.execute(
-            update(table)
-            .where(table.c.organization_id == organization_id)
-            .values(organization_id=None, updated_at=now, updated_by=by)
+        # Only the records this update unlinked, not one someone moved elsewhere meanwhile.
+        unlinked = (
+            conn.execute(
+                update(table)
+                .where(table.c.organization_id == organization_id)
+                .values(organization_id=None, updated_at=now, updated_by=by)
+                .returning(table.c.id)
+            )
+            .scalars()
+            .all()
         )
-        for record_id in linked:
+        for record_id in unlinked:
             history.add(conn, kind, record_id, ["organization_id"], by, now)
     history.forget(conn, "organization", [organization_id])
     conn.execute(sql_delete(organizations).where(organizations.c.id == organization_id))

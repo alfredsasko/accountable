@@ -6,6 +6,7 @@ The settings only tests and development use keep the ACCOUNTABLE_ prefix.
 
 import os
 from datetime import datetime
+from typing import Any
 
 from pydantic import Field, TypeAdapter, ValidationError, model_validator
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
@@ -21,7 +22,9 @@ def _test_mode_in_environment() -> bool:
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore", validate_by_name=True)
+    # hide_input_in_errors: an error would otherwise print every setting it was given,
+    # the database password in DATABASE_URL included, in the startup or seed output.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", validate_by_name=True, hide_input_in_errors=True)
 
     @classmethod
     def settings_customise_sources(
@@ -34,11 +37,17 @@ class Settings(BaseSettings):
     ) -> tuple[PydanticBaseSettingsSource, ...]:
         """.env wins over the shell, so a DATABASE_URL left in the shell for something else
         can't send the app to the wrong database. Render has no .env, so it uses its own
-        settings. Test mode never reads .env: its settings come from the tests and
-        `npm run dev` only, so it never even sees the team's Supabase settings."""
-        if _test_mode_in_environment():
-            return (init_settings, env_settings)
+        settings."""
         return (init_settings, dotenv_settings, env_settings, file_secret_settings)
+
+    def __init__(self, **values: Any) -> None:
+        # Test mode never opens .env: its settings come from the tests and `npm run dev`
+        # only, so it never sees the team's Supabase settings, and a .env it can't read
+        # can't stop it. pydantic-settings reads the file before the sources above are
+        # chosen, so it's switched off here.
+        if _test_mode_in_environment():
+            values["_env_file"] = None
+        super().__init__(**values)
 
     # Supabase's Postgres connection string, or a SQLite file's URL in test mode.
     database_url: str = ""

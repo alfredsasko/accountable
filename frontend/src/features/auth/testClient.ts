@@ -35,5 +35,11 @@ export function testClient(): SignInClient {
       return { token: session.access_token, user: session.user }
     },
     signOut: async () => localStorage.removeItem(TEST_SESSION_KEY),
+    onChange(listener) {
+      // The browser tells the other tabs when one of them changes local storage.
+      window.addEventListener('storage', (event) => {
+        if (event.key === TEST_SESSION_KEY || event.key === null) listener(saved()?.user ?? null)
+      })
+    },
   }
 }
