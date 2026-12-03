@@ -17,10 +17,11 @@ What winning a deal does to its main contact's status is in [deals.md](deals.md#
 
 ## Contact page
 
-- **Header:** the name, status pill, job title, organization link, email (a mail link) and phone, with Edit and Delete.
+- **Header:** the name, status pill, job title, organization link, email (a mail link) and phone, with Edit and Delete. Under it, who added it and who last changed it ([records.md](records.md#shared-record-rules)).
 - **Left column:** the deals they're the main contact on.
 - **Main column:** a "Log activity" box at the top of the timeline. Each entry has:
   - a type icon, the description and the date and time
+  - on activities, who added it, after the date and time: "2026-11-19 14:30 · Jane Park", or "Sample data". Stage changes show no name
   - "on deal: X" for deal entries
   - its follow-up and a checkbox, if it has one
   - an edit and delete menu on activities. Stage changes are plain and have no menu.

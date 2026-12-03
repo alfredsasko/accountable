@@ -13,6 +13,8 @@ Part of the [Accountable spec](../spec.md). The activity record, the timelines o
 | Follow-up date | date | Optional |
 | Done | yes or no | Only applies when there's a follow-up date. Taking the follow-up date away also clears Done |
 
+Like every record, an activity keeps who added it and who last changed it ([records.md](records.md#shared-record-rules)). Ticking a follow-up done counts as a change.
+
 ## Timelines
 
 Newest first; ties are broken by id, so the order never changes between loads.

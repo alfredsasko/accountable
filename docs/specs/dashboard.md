@@ -4,7 +4,7 @@ Part of the [Accountable spec](../spec.md). The dashboard's figures, how each is
 
 ## Dashboard figures
 
-**"Today"** is the computer's date. Fiscal years and quarters are calendar years and quarters.
+**"Today"** is the server's date. The greeting uses the time on the person's own computer. Fiscal years and quarters are calendar years and quarters.
 
 **Periods**
 
@@ -43,9 +43,9 @@ Weeks run Monday to Sunday. The first and last weeks of a period are cut off at 
 
 ```
 +----+-------------------------------------------------------------------------+
-| A  | THURSDAY 2026-11-19                                                     |
-|    | Good afternoon                                                          |
-|[##]|                                                                         |
+| A  | [Q Search organizations, contacts and deals   /]                  (JP)  |
+|    | THURSDAY 2026-11-19                                                     |
+|[##]| Good afternoon                                                          |
 |Dash| WON     [Quarter to date|Year to date|Last quarter|Last year]           |
 |    | +--------------+ +------------+ +------------+  +----------------------+ |
 |Pipe| | Revenue won  | | Deals won  | | Win rate   |  | Follow-ups           | |
@@ -84,4 +84,5 @@ Weeks run Monday to Sunday. The first and last weeks of a period are cut off at 
   - "Overdue", in `raspberry-text` with an alert icon, with each row showing a Raspberry-tinted chip such as "6 days"
   - "Due by Sunday", "Due by month end" or "Due by quarter end", following the picker, with each row showing its date, or "Today"
   - Each row has a checkbox, the description and the related contact or deal as a link. Rows alternate a faint tint. Ticking a follow-up marks it done, and it leaves the list.
+- **Top bar:** above the greeting, as on every page ([app.md](app.md#app-shell)).
 - **Recent activity:** each row has a round icon for the type, the description or "Moved from X to Y", then the record as a link and the date and time. Stage changes have a Sea Green tinted icon.

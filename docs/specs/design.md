@@ -6,17 +6,17 @@ Part of the [Accountable spec](../spec.md). How the brand is applied: fonts, col
 
 The brand is set out in the `brand` skill (`.claude/skills/brand/`). This section records how it's applied here.
 
-**Fonts.** The three brand fonts are installed as npm packages (Fontsource) and served with the app, so the app works offline and doesn't load fonts from Google.
+**Fonts.** The three brand fonts are installed as npm packages (Fontsource) and served with the app, so the app doesn't load fonts from Google.
 
 | Font | Used for |
 |---|---|
 | Instrument Sans | All interface text |
 | JetBrains Mono | Money, dates, percentages and counts, in tables, cards and figures |
-| Instrument Serif | Sparingly: the dashboard greeting and empty-state messages |
+| Instrument Serif | Sparingly: the dashboard greeting, empty-state messages and the tagline on the sign-in screen |
 
 **Colors**
 
-Every color is a token, defined once for each mode. Light mode is the default.
+Every color is a token, defined once for each mode. Which mode shows is set by the theme in the user menu ([accounts.md](accounts.md#theme)).
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -25,7 +25,7 @@ Every color is a token, defined once for each mode. Light mode is the default.
 | `ink` | Midnight `#073B4C` | Sea Mist `#CDD8DB` | Text and headings |
 | `ink-muted` | `#4F6D77` | `#8FA7AE` | Labels and secondary text |
 | `midnight` | `#073B4C` | same | The sidebar, tooltips, and text on bright fills |
-| `sea-green` | `#06D6A0`, Midnight text | same | Main buttons, active navigation, the revenue chart tint |
+| `sea-green` | `#06D6A0`, Midnight text | same | Main buttons, active navigation, the initials button, the revenue chart tint |
 | `sea-green-text` | `#05775A` | `#06D6A0` | Sea Green as text or links, and the revenue line |
 | `marigold` | `#FFC145`, Midnight text | same | Qualified stage and status |
 | `marigold-text` | `#8A5D00` | `#FFC145` | Marigold as text |
@@ -68,9 +68,11 @@ Every color is a token, defined once for each mode. Light mode is the default.
 
 **Shapes and spacing**
 
-- **Panels:** rounded (12px), with no outline and no shadow. White on the grey page, or dark teal on the dark page, is enough.
+- **Panels:** rounded (12px), with no outline and no shadow. White on the grey page, or dark teal on the dark page, is enough. Menus and dropdowns are the one exception, below.
 - **Cards:** 8px corners. A card lifts with a soft shadow only while it's dragged.
-- **Buttons and inputs:** 8px corners. Inputs are filled with the `page` color with no border, and show a 2px Sea Green ring when focused.
+- **Buttons and inputs:** 8px corners. Inputs are filled with the `page` color with no border, and show a 2px Sea Green ring when focused. The one exception is the search box in the top bar, which sits on the page itself, so it's filled with `panel`.
+- **Top bar:** no fill, border or shadow. It's the search box and the initials button on the page background ([app.md](app.md#app-shell)).
+- **Menus and dropdowns,** the user menu and the search results included: `panel` with 12px corners and a soft shadow, since they float over the page. The highlighted row has a faint Sea Green tint.
 - **Spacing:** a 4/8/12/16/24/32px scale.
 - **Type sizes:**
   - page titles: 22px semibold. The dashboard has a greeting instead ([dashboard.md](dashboard.md#dashboard-screen)).
@@ -92,4 +94,4 @@ Every color is a token, defined once for each mode. Light mode is the default.
 
 The layouts follow the chosen mockup, `docs/mockups/4-chosen.html`.
 
-The look follows `docs/mockups/4-chosen.html`, with screenshots beside it (`4-chosen-dashboard.png` and `4-chosen-pipeline.png`). It's the reference for comparing the app with the design. The first three mockups stay in `docs/mockups/` as the record of the options. Dark mode has no mockup. It follows the dark colors in [Brand applied](#brand-applied).
+The look follows `docs/mockups/4-chosen.html`, with screenshots beside it (`4-chosen-dashboard.png` and `4-chosen-pipeline.png`). It's the reference for comparing the app with the design. The first three mockups stay in `docs/mockups/` as the record of the options. Dark mode has no mockup. It follows the dark colors in [Brand applied](#brand-applied). The top bar, the user menu, the search results and the sign-in screen have no mockup either. They follow [app.md](app.md#app-shell), [accounts.md](accounts.md) and [search.md](search.md).

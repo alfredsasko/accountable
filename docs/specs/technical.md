@@ -1,22 +1,41 @@
 # Spec: Technical design
 
-Part of the [Accountable spec](../spec.md). How the app fits together, the libraries, the data model and the API. Setup, commands, hooks and tests are in [development.md](development.md).
+Part of the [Accountable spec](../spec.md). How the app fits together, signing in, the libraries, the data model and the API. Where it's hosted is in [deployment.md](deployment.md). Setup, commands, hooks and tests are in [development.md](development.md).
 
 ## How it fits together
 
 ```
-Chrome  --  React app (Vite, port 5173)  --/api-->  FastAPI (port 8000)  --  SQLAlchemy Core  --  SQLite file
+On Render:     Chrome  --  FastAPI (the built React app, and /api)  --  SQLAlchemy Core  --  Postgres on Supabase
+                  \-- sign-in --> Supabase Auth
+
+npm run dev:   Chrome  --  React app (Vite, port 5173)  --/api-->  FastAPI (port 8000)  --  Postgres on Supabase
+                  \-- sign-in --> Supabase Auth
+
+Tests:         Chrome  --  React app  --/api-->  FastAPI (test mode)  --  SQLite file of their own
+                  (test sign-in, no Supabase)
 ```
 
-- **Running both:** `npm run dev` starts both servers together with `concurrently`. Vite passes `/api` requests on to FastAPI. Both use fixed ports and stop with an error if a port is taken, rather than move to another.
-- **Local only:** the API answers only to `localhost` and `127.0.0.1`. Requests under any other host name are refused, which blocks a web page from reading the data through DNS rebinding.
+- **One service on Render:** FastAPI serves the API under `/api` and the built frontend for every other address, so a refresh on `/deals/12` opens that page. `npm run start` runs it the same way on your own computer ([development.md](development.md#setup-and-commands)).
+- **Running both in development:** `npm run dev` starts both servers together with `concurrently`. Vite passes `/api` requests on to FastAPI. Both use fixed ports and stop with an error if a port is taken, rather than move to another.
+- **Host names:** the API answers only to `localhost`, `127.0.0.1` and the service's own Render address, which Render provides as `RENDER_EXTERNAL_HOSTNAME`. Requests under any other host name are refused, which blocks a web page from reading the data through DNS rebinding.
+- **One database layer:** SQLAlchemy Core with no raw SQL, the same code for Postgres and for the tests' SQLite. `DATABASE_URL` picks which.
 - **Where the rules live:** every business rule in the area files (the rules in [deals.md](deals.md), [activities.md](activities.md) and [records.md](records.md), and the figures in [dashboard.md](dashboard.md)) is in the backend's service layer, with one service for each area: organizations, contacts, deals, activities and the dashboard. Routes only call their own area's service, and never change the data themselves.
 - **One stage function:** a deal's stage only changes through one function in the deals service. The board, the deal page and the edit form all use it, so they behave the same way.
-- **One request at a time:** the database handles one request at a time, and each change is committed before its answer is sent, so a refresh right after a save always sees the change.
+- **Several people at once:** Postgres handles requests side by side. Each change runs in one transaction and is committed before its answer is sent, so a refresh right after a save always sees the change. When two people change the same record, the last save wins. Pipeline positions are worked out inside the move's transaction, so two moves at once can't give two cards the same place.
 - **What the frontend works out:** only formatting and the board's instant totals, using the same formula as the backend. The server's numbers replace them once the save finishes.
 - **Server-only figures:** the API returns each deal's expected revenue, days late and "set by hand" flag ready-made, so there's one source of truth.
-- **Light or dark mode:** a frontend-only setting, kept in the browser's local storage. The backend and the database don't know about it. A small script in `index.html` reads it and sets the mode on the page before anything draws. The color tokens are CSS variables in one file, with one set for each mode, and the charts read their colors from the same variables.
-- **Clock:** only one backend module reads the time. Today is the computer's local date. Tests can fix the clock with an environment variable.
+- **Theme:** a frontend-only setting, Light, Dark or System, kept in the browser's local storage. The backend and the database don't know about it. A small script in `index.html` reads it, checks the device's setting when it's System, and sets the mode on the page before anything draws. The color tokens are CSS variables in one file, with one set for each mode, and the charts read their colors from the same variables.
+- **Clock:** only one backend module reads the time. Today is the server's local date. Tests can fix the clock with an environment variable.
+- **Search:** one backend query per kind of record, matching part of the name. Case is ignored the same way on Postgres and SQLite, so the tests show what the team gets ([search.md](search.md)).
+
+## Signing in
+
+- **Supabase Auth,** with an email and password. The browser signs in with Supabase directly, using only the publishable key, and keeps the session in local storage.
+- **Settings in one place:** the browser gets the Supabase address and publishable key from `GET /api/config`, so they're set once, locally or in Render, and aren't built into the frontend.
+- **Every API request** carries the session's access token. The backend checks the token's signature and expiry on every request, and takes the person from it: their id, email and display name. It never takes the person from anything else in the request.
+- **Refused:** a request with no token, or a token that's expired, altered or not from this Supabase project, gets a 401. Only `GET /api/health` and `GET /api/config` answer without a sign-in.
+- **People table:** each signed-in request saves the person's id, email and display name in `users`, if they've changed. Records point to `users`, so names show even though the backend can't list Supabase's people.
+- **Test mode:** with `ACCOUNTABLE_TEST=1`, the backend accepts tokens signed with a fixed test key kept in the repository, instead of Supabase's, and `GET /api/config` tells the frontend to use a test sign-in for made-up people. Nothing in test mode talks to Supabase. Test mode refuses to start unless `DATABASE_URL` is a SQLite file, so it can never run against the team's data. `render.yaml` never sets it.
 
 ## Libraries
 
@@ -32,9 +51,11 @@ Chrome  --  React app (Vite, port 5173)  --/api-->  FastAPI (port 8000)  --  SQL
 | Icons | lucide-react |
 | Messages | Sonner |
 | Dates | date-fns |
-| Fonts, served offline | Fontsource |
+| Fonts, served with the app | Fontsource |
 | Styling | CSS Modules, with the color tokens for both modes as CSS variables in one file |
 | Backend | FastAPI, Pydantic, pydantic-settings, SQLAlchemy Core, Uvicorn |
+| Sign-in in the browser | Supabase's JavaScript client, or Supabase Auth's REST API called directly: the plan decides |
+| Postgres driver, token checks, migrations | Chosen in the plan, which makes the case for each new dependency |
 | Running both servers | concurrently |
 | Tests | Vitest with Testing Library, pytest with FastAPI's TestClient, Playwright Test |
 
@@ -42,24 +63,28 @@ Chrome  --  React app (Vite, port 5173)  --/api-->  FastAPI (port 8000)  --  SQL
 
 | Table | Columns |
 |---|---|
-| `organizations` | id, name, website, industry, notes, created_at, updated_at |
-| `contacts` | id, name, email, phone, job_title, organization_id (set to empty if the organization is deleted), status, created_at, updated_at |
-| `deals` | id, name, organization_id (set to empty), main_contact_id (set to empty), stage, value, probability, close_date, position, created_at, updated_at |
-| `activities` | id, type, description, occurred_at, follow_up_date, follow_up_done, contact_id or deal_id (exactly one), created_at, updated_at |
+| `users` | id (Supabase's user id), email, name (empty when there's no display name), updated_at |
+| `organizations` | id, name, website, industry, notes, created_at, created_by, updated_at, updated_by |
+| `contacts` | id, name, email, phone, job_title, organization_id (set to empty if the organization is deleted), status, created_at, created_by, updated_at, updated_by |
+| `deals` | id, name, organization_id (set to empty), main_contact_id (set to empty), stage, value, probability, close_date, position, created_at, created_by, updated_at, updated_by |
+| `activities` | id, type, description, occurred_at, follow_up_date, follow_up_done, contact_id or deal_id (exactly one), created_at, created_by, updated_at, updated_by |
 | `stage_changes` | id, deal_id, from_stage, to_stage, changed_at |
 
-- **Deletes:** SQLite's foreign keys are switched on. The rules module also does each delete step in one transaction, so the counts in the confirmation are exactly what happens.
+- **Who:** `created_by` and `updated_by` link to `users`, and are empty for sample data. People are never deleted from `users`.
+- **Deletes:** foreign keys are enforced on Postgres and switched on in SQLite. The rules module also does each delete step in one transaction, so the counts in the confirmation are exactly what happens.
 - **Indexes:** on every link column, and on `follow_up_date`.
-- **Schema:** the tables are created on startup if they're missing. There's no migration tool yet.
+- **Schema:** created and changed by migrations, which run when the app starts, on Postgres and on the tests' SQLite alike ([deployment.md](deployment.md#starting)).
 - **Time:** times are stored in UTC and dates as plain dates.
-- **Database file:** `data/accountable.db`, which git ignores.
+- **Old database file:** `data/accountable.db` is no longer used. Its data isn't moved to Supabase.
 
 ## API
 
-All under `/api`, in JSON. Each call's rules are the ones in the area files.
+All under `/api`, in JSON. Each call's rules are the ones in the area files. Every call except `/health` and `/config` needs a sign-in. Every organization, contact, deal and activity comes with `created_by` and `updated_by`, each `{id, name}` or `null` for sample data.
 
 | Call | What it does |
 |---|---|
+| `GET /health` | "ok" once the app has started and can reach the database. For Render. No sign-in |
+| `GET /config` | The Supabase address and publishable key, or that test mode is on. No sign-in |
 | `GET /meta` | The stages with their usual probabilities, and today's date. The frontend takes today from here |
 | `GET /organizations` | The list, with the number of contacts, open deals and open value |
 | `GET /organizations/{id}` | One organization, with its contacts, deals and value won |
@@ -77,13 +102,15 @@ All under `/api`, in JSON. Each call's rules are the ones in the area files.
 | `GET /deals/{id}/timeline` | The deal's activities and stage changes, merged, newest first |
 | `GET /pipeline` | The board: six columns in order, each with its cards, count, value and expected revenue, and the summary |
 | `POST /activities`, `PATCH /activities/{id}`, `DELETE /activities/{id}` | Log, edit, delete, mark a follow-up done |
+| `GET /search?q=` | Up to 5 organizations, 5 contacts and 5 deals whose name contains `q`, each with what the result row shows ([search.md](search.md)) |
 | `GET /dashboard?period=qtd\|ytd\|last_quarter\|last_year&follow_ups=week\|month\|quarter` | Everything the dashboard shows, in one call |
-| `POST /test/reset` | Wipes the database and refills it. It exists only when `ACCOUNTABLE_TEST=1`, which the end-to-end servers set |
+| `POST /test/reset` | Wipes the database and refills it. It exists only in test mode, which the end-to-end servers set |
 
 Dates are `YYYY-MM-DD`. Times are ISO 8601 in UTC, ending in `Z`. Stages, statuses and activity types are sent as lowercase keys (`new`, `lead`, `note`), and the frontend shows their names.
 
 **Errors:**
 
+- No sign-in, or one that has ended, returns a 401: `{"detail": "Not signed in"}`.
 - A bad input returns a 422 with a message for each field: `{"errors": {"field": "message"}}`.
 - An unknown id returns a 404: `{"detail": "Deal not found"}`.
 - Any other server error returns a 500 as JSON.

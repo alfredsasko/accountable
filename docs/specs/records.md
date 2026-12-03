@@ -6,7 +6,14 @@ Each record's own fields are in its area file: [organizations.md](organizations.
 
 ## Shared record rules
 
-Organizations, contacts, deals and activities keep the time they were created and last updated.
+Organizations, contacts, deals and activities keep the time they were created and last updated, and who did each.
+
+- **Who added it:** the person signed in when the record was created. It never changes.
+- **Who last changed it:** the person whose save last changed the record. Changes the app makes as a result count as that person's, such as a contact who becomes a customer when someone wins their deal, or a deal moved on the board.
+- **Sample records** have no person, and show "Sample data" instead ([accounts.md](accounts.md#names-and-initials)).
+- **Names** are shown as set out in [accounts.md](accounts.md#names-and-initials).
+
+**On record pages.** Organization, contact and deal pages show a line under the header in 12px `ink-muted`: "Added 2026-11-19 by Jane Park · Changed 2026-12-01 by Sam Lee". The second part shows only when the record has been changed since it was added. Activities show who added them on their timeline entry ([contacts.md](contacts.md#contact-page)). The tables don't show who added a record.
 
 A record that links to something that doesn't exist, such as an organization that was never created, is refused.
 

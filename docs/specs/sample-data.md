@@ -4,7 +4,7 @@ Part of the [Accountable spec](../spec.md). The data the app comes with, and how
 
 ## Sample data
 
-Accountable comes with sample data, so every screen has figures the first time it starts.
+Accountable comes with sample data, so every screen has figures from the first day. The team's Supabase starts with it, and the team's own records sit alongside it.
 
 - **Dates:** from January 1 of last year, or from 15 months back if that's earlier, up to today. Every date counts back from the day the data is created.
 - **Size:** 25 organizations in several industries, with 2 to 4 contacts each, plus 5 contacts with no organization (80 contacts in all). 140 deals (about 40 open, 70 won and 30 lost) and 350 activities.
@@ -23,5 +23,12 @@ Accountable comes with sample data, so every screen has figures the first time i
   - some already done
 - **Today's events:** events on today's date happen no later than ten minutes before the current hour, so nothing is in the future.
 - **Names:** all companies and people are made up.
+- **Author:** no person. Sample records and activities show "Sample data" as who added them, and as who last changed them until someone does ([records.md](records.md#shared-record-rules)).
 - **Repeatable:** the data is generated with a fixed random seed, so the same day always gives the same data, and tests can rely on it.
-- **Reset:** `npm run seed` wipes the database and refills it. A new database fills itself the first time the app starts.
+- **Dates don't move:** in Supabase, the dates are fixed on the day `npm run seed` ran. As time passes, the sample deals age like real ones.
+
+## Reset
+
+- **Supabase:** `npm run seed` fills the database named by `DATABASE_URL` only when it's empty, meaning it has no organizations, contacts, deals or activities. Otherwise it changes nothing and says: "The database already has data. npm run seed only fills an empty database." Nothing in the app or the commands wipes Supabase, so the team's data can't be erased by accident.
+- **Starting the app** never adds sample data ([deployment.md](deployment.md#starting)).
+- **The tests' databases** are SQLite files of their own. Each fills itself with fresh sample data when it's new, and the end-to-end tests reset theirs between tests ([development.md](development.md#tests)).

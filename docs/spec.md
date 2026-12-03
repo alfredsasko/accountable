@@ -8,7 +8,7 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 ## What Accountable is
 
-Accountable is a sales CRM for one person, running on their own computer. It keeps organizations, contacts, deals and activities in one place, with a pipeline board and a dashboard that show how sales are going. It should feel sharp, modern and professional, and be a pleasure to use.
+Accountable is a sales CRM for a small team, on the web. Everyone signs in and works on the same organizations, contacts, deals and activities, and each record shows who added it. A pipeline board and a dashboard show how sales are going, and a search box in the top bar finds any record. It should feel sharp, modern and professional, and be a pleasure to use.
 
 It's built to grow into a wider business system later. Today it covers sales only. [Not in the product](#not-in-the-product) lists what's left out.
 
@@ -18,42 +18,46 @@ Each area file holds the detail for one part of the product. Rules shared by sev
 
 | File | What it covers |
 |---|---|
-| [specs/app.md](specs/app.md) | Who and where, light and dark mode, formats and quality, the app shell (sidebar, mode toggle), messages, empty states, loading, refreshing, the no-server banner |
+| [specs/app.md](specs/app.md) | Who and where, formats and quality, the app shell (sidebar, top bar), messages, empty states, loading, refreshing, others' changes, the no-server banner |
+| [specs/accounts.md](specs/accounts.md) | People, names and initials, the sign-in screen, staying signed in, the user menu, the theme (light, dark or system), signing out |
+| [specs/search.md](specs/search.md) | The search box in the top bar: what it finds, its results and the keyboard |
 | [specs/design.md](specs/design.md) | The brand applied: fonts, color tokens in both modes, stage and status colors, charts, shapes and spacing, the never-do list, tone, the visual reference (mockups) |
-| [specs/records.md](specs/records.md) | What the records share: created and updated times, refused links, the Organizations, Contacts and Deals tables, add and edit forms, deleting and its confirmations |
+| [specs/records.md](specs/records.md) | What the records share: created and updated times, who added and last changed them, refused links, the Organizations, Contacts and Deals tables, add and edit forms, deleting and its confirmations |
 | [specs/organizations.md](specs/organizations.md) | The organization record and its page |
 | [specs/contacts.md](specs/contacts.md) | The contact record and its page |
 | [specs/deals.md](specs/deals.md) | The deal and stage change records, stages and probability, late deals, the deal page, the stage change messages |
 | [specs/pipeline.md](specs/pipeline.md) | The Pipeline board: summary, columns, cards, drag and drop |
 | [specs/activities.md](specs/activities.md) | The activity record, timelines, follow-ups, the Log activity box |
 | [specs/dashboard.md](specs/dashboard.md) | The dashboard figures and periods, and the dashboard screen |
-| [specs/sample-data.md](specs/sample-data.md) | The sample data and how it's reset |
-| [specs/technical.md](specs/technical.md) | How it fits together, libraries, the data model, the API |
+| [specs/sample-data.md](specs/sample-data.md) | The sample data, and how it fills an empty database |
+| [specs/technical.md](specs/technical.md) | How it fits together, signing in and test mode, libraries, the data model, the API |
+| [specs/deployment.md](specs/deployment.md) | Render and Supabase, `render.yaml`, the settings, migrations on start |
 | [specs/development.md](specs/development.md) | Setup, commands, hooks, subagents and tests |
 
 ## Not in the product
 
 Left out of the product today:
 
-- Sign-in, user accounts and several users. Several people sharing the same data, and a record of who did what.
+- Roles and permissions. Everyone can do everything.
+- Signing up in the app, signing in with Google or a magic link, and resetting a password. People are added in Supabase's dashboard.
+- A full history of who did what. Each record keeps only who added it and who last changed it, and stage changes don't record who made them.
+- Live updates while a page is open. Others' changes show when the page fetches its data again.
 - A layout for phones.
 - AI features.
 - Email, calendar and phone integrations, and importing or exporting data.
 - Currencies other than US dollars.
 - Reports beyond the dashboard.
 - Tags or custom fields.
-- Making Accountable available to people beyond the computer it runs on.
+- Moving the data in the old local SQLite file to Supabase.
 
 Also left out, and easy to add later:
 
 - Comparisons with the previous period on the dashboard, such as "+12% vs last quarter".
 - Pagination, saved filters, and a stage filter on Deals. Search already matches stage names.
 - Undo after a delete, bulk edit and bulk delete.
-- A search across the whole app.
+- Searching by anything but a name, such as an email or a phone number, in the top bar's search.
 - Editing the stages' usual probabilities.
 - A timeline for organizations.
-- A database migration tool.
-- Following the device's own light or dark setting. The app's own toggle decides.
 
 ## Old section numbers
 

@@ -1,15 +1,21 @@
 # Spec: Setup, hooks and tests
 
-Part of the [Accountable spec](../spec.md). Setting up and running the app, the commands, the hooks, the subagents and the tests. How the app itself is built is in [technical.md](technical.md).
+Part of the [Accountable spec](../spec.md). Setting up and running the app, the commands, the hooks, the subagents and the tests. How the app itself is built is in [technical.md](technical.md), and where it's hosted in [deployment.md](deployment.md).
 
 ## Setup and commands
 
-**One-time setup:** install Node.js (24 or later) and uv, then run `npm install` in the project folder. uv installs Python 3.12 and the backend's packages by itself the first time.
+**One-time setup:**
+
+1. Install Node.js (24 or later) and uv, then run `npm install` in the project folder. uv installs Python 3.12 and the backend's packages by itself the first time.
+2. Copy `.env.example` to `.env` and fill in `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` from the team's Supabase project ([deployment.md](deployment.md#settings)). Only `npm run dev`, `npm run start` and `npm run seed` need them. The checks and tests don't.
+3. Ask a teammate to add you in Supabase's dashboard, so you can sign in.
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Starts both servers and opens the dashboard in the browser. Ctrl+C stops both |
-| `npm run seed` | Resets the database to fresh sample data |
+| `npm run dev` | Starts both servers against the team's Supabase and opens the dashboard in the browser. You sign in with your own account and work on the team's real data. Ctrl+C stops both. Stops at once, naming what's missing, if a setting isn't in `.env` |
+| `npm run dev:test` | Starts both servers in test mode, on the same ports, with a local SQLite file of fresh sample data (`data/dev-test.db`, git-ignored) and the test sign-in. Needs no settings and no internet, and never touches Supabase. For ui-check and for trying changes safely |
+| `npm run start` | Builds the frontend, runs the migrations and serves the built app and the API from one server, the way Render does, against the team's Supabase |
+| `npm run seed` | Fills the team's Supabase with sample data, only if it's empty. Refuses otherwise ([sample-data.md](sample-data.md#reset)) |
 | `npm test` | Runs pytest, Vitest and Playwright at the same time, and fails if any of them fails |
 | `npm run check` | Runs formatting, lint, complexity, type and secret checks, then `npm test` with at least 80% unit test coverage, and fails if any fails |
 | `npm run check:quick` | The same without the end-to-end tests |
@@ -27,11 +33,13 @@ The secret check needs [gitleaks](https://github.com/gitleaks/gitleaks) installe
 **Subagents (`.claude/agents/`, both on Sonnet):**
 
 - **reviewer:** reviews a branch's changes against `docs/REVIEW.md` and reports findings by severity. It changes nothing.
-- **ui-check:** opens each page of the running app with the Playwright MCP server, in light and dark mode, saves a screenshot in `.playwright-mcp/` (git-ignored) and reports anything broken, off-brand or different from the spec. It changes no code and no data.
+- **ui-check:** opens each page of the app started with `npm run dev:test`, with the Playwright MCP server. It signs in with the test sign-in as a made-up person, never with a real password, and never against Supabase. It checks the sign-in screen and every page in light and dark mode, switched in the user menu, opens the search results and the user menu, saves a screenshot in `.playwright-mcp/` (git-ignored) and reports anything broken, off-brand or different from the spec. It changes no code and no data.
 
 ## Tests
 
-- **Backend (pytest, `backend/tests/`):** unit tests of the pure rules (stages, periods, figures, the sample data), and integration tests of each area through the API on a real SQLite file.
+- **No Supabase, no internet, no secrets:** every test runs in test mode on SQLite files of its own, signing in with tokens from the fixed test key. `npm run check` passes the same with or without the settings in `.env`, and CI has no secrets.
+- **Quick unit tests:** every unit test, old and new, runs in under a second on the development computer, because CI's machine is much slower.
+- **Backend (pytest, `backend/tests/`):** unit tests of the pure rules (stages, periods, figures, the sample data, names and initials, the search matching), and integration tests of each area through the API on a real SQLite file. They include: every route but `/health` and `/config` refuses a missing, expired, altered or foreign token; who added and last changed each record is the person in the token; the migrations build the schema from nothing; `npm run seed` refuses a database with data in it; test mode refuses to start on anything but SQLite.
 - **Frontend (Vitest, beside the code):** tests of the helpers, the board's logic and the components.
-- **End to end (Playwright, `e2e/`):** the app in Google Chrome, with its own servers and database. The tests cover every screen, the table and board actions, the record pages, the dashboard figures (worked out again from the deals and compared with the screen), the keyboard, the no-server banner, and the mode toggle, including that the choice is still there after a reload. Screenshots are taken of each screen, and of the dashboard and the pipeline in dark mode too.
+- **End to end (Playwright, `e2e/`):** the app in Google Chrome, with its own servers and database. Each test signs in as a made-up person with the test sign-in. The tests cover the sign-in screen (signed out, every page shows it, and a wrong password shows its message), signing out, every screen, the table and board actions, the record pages with who added and last changed them, the dashboard figures (worked out again from the deals and compared with the screen), search (by part of a name, in any case, with the keyboard and `/`), the keyboard, the no-server banner, and the theme in the user menu, including that the choice is still there after a reload and that System follows the device's setting. Screenshots are taken of each screen and the sign-in screen, and of the dashboard and the pipeline in dark mode too.
 - **Running them:** `npm test` runs all three at the same time, even when one fails, and ends with tables: a summary of how many checks and test suites passed and failed, with the total time, then the checks, the tests (duration as hh:mm:ss, result, passed, failed and skipped) and the coverage of the unit tests, read from the JSON reports pytest and Vitest write to `coverage/`. The end-to-end tests measure no coverage. Playwright runs on 4 workers, each with its own API server, Vite server and database. In CI (`.github/workflows/ci.yml`, on every push: gitleaks first, then `npm run check`) the suites run one after another, Playwright uses 2 workers, and each worker serves the built app with `vite preview` instead of the dev server. It fails if any test is left with `.only`, or if pytest or Vitest covers less than 80% of the code (lines, branches, and for Vitest also statements and functions).

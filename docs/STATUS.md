@@ -117,6 +117,13 @@
 - **`docs/REVIEW.md`:** the spec passes cover the area files: the change matches the ones it touches, no code is left undescribed, no affected area file is left stale, and the index matches the files.
 - **Subagents:** `reviewer.md` and `ui-check.md` pointed at "spec.md section 2", which no longer exists. They now read the summary and the area files.
 
+## Multi-user: spec written (branch `multi-user`)
+
+- **Spec updated** to describe the product once `docs/changes/multi-user/intent.md` is built. Not built yet, and no plan yet. No code changed.
+- **New area files:** `accounts.md` (people, names and initials, sign-in screen, user menu, theme), `search.md` (the top bar's search), `deployment.md` (Render, Supabase, settings, migrations on start).
+- **Changed:** `spec.md` (summary, index, Not in the product), `app.md` (team on the web, top bar, no mode toggle in the sidebar, others' changes, banner text), `records.md` (who added and last changed), the organization, contact and deal pages (the "Added ... by ..." line), `activities.md` and the contact timeline (author on activities), `design.md` (top bar, search box fill, menus), `dashboard.md` and `pipeline.md` (top bar, "today" is the server's date), `sample-data.md` (seed fills only an empty database), `technical.md` (sign-in, test mode, `users` table, Postgres, migrations, new API calls), `development.md` (setup with `.env`, `dev:test` and `start` commands, tests without Supabase).
+- **Follows the intent strictly.** Proposals beyond it (a separate development Supabase, the team's time zone on Render, who made each stage change, accent-blind search, refetch on returning to the tab, System as the starting theme) were declined by the person. The theme still starts as Light. Two details the intent needs but doesn't spell out: `npm run dev:test`, so ui-check can run without Supabase, and `GET /api/config`, so the browser gets the settings from `.env`.
+
 ## Ideas for later
 
 - **Dashboard:** remove the "Good afternoon" message, it adds no value and pushes the insights below the fold.

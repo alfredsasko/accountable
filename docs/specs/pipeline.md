@@ -6,12 +6,13 @@ Part of the [Accountable spec](../spec.md). The Pipeline board: its summary, col
 
 ```
 +----+-------------------------------------------------------------------------+
-| A  | Pipeline [39 open deals]                     [Search deals] [+ New deal]|
-|    | +---------------------------------------------------------------------+ |
-|Dash| | Open pipeline  Expected revenue  Running late  ======|=====|====|=== | |
-|    | | $1,346,500     $470,300          4             New 32% Qualified 26% ..| |
-|[##]| +---------------------------------------------------------------------+ |
-|Pipe| +----------+ +----------+ +----------+ +-----------+ +--------+ +------+ |
+| A  | [Q Search organizations, contacts and deals   /]                  (JP)  |
+|    | Pipeline [39 open deals]                     [Search deals] [+ New deal]|
+|Dash| +---------------------------------------------------------------------+ |
+|    | | Open pipeline  Expected revenue  Running late  ======|=====|====|=== | |
+|[##]| | $1,346,500     $470,300          4             New 32% Qualified 26% ..| |
+|Pipe| +---------------------------------------------------------------------+ |
+|    | +----------+ +----------+ +----------+ +-----------+ +--------+ +------+ |
 |    | |(New) 14 +| |(Qual) 11 | |(Prop) 8  | |(Negot) 6  | |(Won) 11| |(Lost)| |
 |Deal| |$432,000  | |$352,000  | |$339,500  | |$223,000   | |$291,500| |$104k | |
 |    | |Exp $43,200 |...       | |...       | |...        | |This qtr| |      | |
@@ -23,8 +24,8 @@ Part of the [Accountable spec](../spec.md). The Pipeline board: its summary, col
 +----+-------------------------------------------------------------------------+
 ```
 
-- **Header row:** the title, a chip with the number of open deals, a search box and the New deal button.
-- **Search:** filters the cards by deal name, organization or contact as you type. The totals still count every deal, and a line under the summary says so: "Showing 5 of 50 deals. Totals include all of them."
+- **Header row:** under the top bar ([app.md](app.md#app-shell)): the title, a chip with the number of open deals, a search box and the New deal button.
+- **Search:** this box only filters the board. Finding any record is the top bar's job ([search.md](search.md)). It filters the cards by deal name, organization or contact as you type. The totals still count every deal, and a line under the summary says so: "Showing 5 of 50 deals. Totals include all of them."
 - **Summary panel:** open pipeline, expected revenue and the number of deals running late. Beside them is a thin bar split by stage, with each open stage's share of the pipeline value under it, such as "New 32%".
 - **Columns:**
   - six columns sharing the width, at least 150px each. Won and Lost are a little narrower than the open stages. If the screen is too narrow, the board scrolls sideways, and it scrolls on its own while a card is dragged near its edge.
