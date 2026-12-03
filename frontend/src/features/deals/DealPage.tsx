@@ -4,6 +4,7 @@ import { Pencil } from 'lucide-react'
 import Facts from '@/components/Facts'
 import NotFound from '@/components/NotFound'
 import Panel from '@/components/Panel'
+import AddedLine from '@/components/AddedLine'
 import RecordHeader from '@/components/RecordHeader'
 import Skeleton, { Loading, SkeletonPanel } from '@/components/Skeleton'
 import { ApiError } from '@/lib/api'
@@ -17,6 +18,7 @@ import DeleteDeal from '@/features/deals/DeleteDeal'
 import LateBadge from '@/features/deals/LateBadge'
 import StageBar from '@/features/deals/StageBar'
 import StagePill from '@/features/deals/StagePill'
+import History from '@/features/history/History'
 import styles from '@/components/RecordPage.module.css'
 
 export default function DealPage() {
@@ -57,6 +59,7 @@ export default function DealPage() {
             {d.days_late !== null && <LateBadge daysLate={d.days_late} />}
           </>
         }
+        added={<AddedLine record={d} />}
         onEdit={() => setEditing(true)}
         onDelete={() => setDeleting(true)}
       />
@@ -64,53 +67,60 @@ export default function DealPage() {
         <StageBar deal={d} />
       </Panel>
       <div className={styles.columns}>
-        <Panel title="Details">
-          <Facts
-            items={[
-              { label: 'Value', value: <span className="num">{money(d.value)}</span>, testId: 'deal-value' },
-              {
-                label: 'Probability',
-                testId: 'deal-probability',
-                value: d.set_by_hand ? (
-                  <span className={styles.hand}>
-                    <Pencil size={11} strokeWidth={2.5} aria-hidden="true" />
-                    <span className="num">{percent(d.probability)}</span> Set by hand
-                  </span>
-                ) : (
-                  <span className="num">{percent(d.probability)}</span>
-                ),
-              },
-              {
-                label: 'Expected revenue',
-                value: <span className="num">{money(d.expected_revenue)}</span>,
-                testId: 'deal-expected',
-              },
-              {
-                label: 'Close date',
-                testId: 'deal-close-date',
-                value: d.close_date ? <span className="num">{d.close_date}</span> : <span className="muted">None</span>,
-              },
-              {
-                label: 'Organization',
-                testId: 'deal-organization',
-                value: d.organization ? (
-                  <Link to={`/organizations/${d.organization.id}`}>{d.organization.name}</Link>
-                ) : (
-                  <span className="muted">No organization</span>
-                ),
-              },
-              {
-                label: 'Main contact',
-                testId: 'deal-contact',
-                value: d.main_contact ? (
-                  <Link to={`/contacts/${d.main_contact.id}`}>{d.main_contact.name}</Link>
-                ) : (
-                  <span className="muted">None</span>
-                ),
-              },
-            ]}
-          />
-        </Panel>
+        <div className={styles.stack}>
+          <Panel title="Details">
+            <Facts
+              items={[
+                { label: 'Value', value: <span className="num">{money(d.value)}</span>, testId: 'deal-value' },
+                {
+                  label: 'Probability',
+                  testId: 'deal-probability',
+                  value: d.set_by_hand ? (
+                    <span className={styles.hand}>
+                      <Pencil size={11} strokeWidth={2.5} aria-hidden="true" />
+                      <span className="num">{percent(d.probability)}</span> Set by hand
+                    </span>
+                  ) : (
+                    <span className="num">{percent(d.probability)}</span>
+                  ),
+                },
+                {
+                  label: 'Expected revenue',
+                  value: <span className="num">{money(d.expected_revenue)}</span>,
+                  testId: 'deal-expected',
+                },
+                {
+                  label: 'Close date',
+                  testId: 'deal-close-date',
+                  value: d.close_date ? (
+                    <span className="num">{d.close_date}</span>
+                  ) : (
+                    <span className="muted">None</span>
+                  ),
+                },
+                {
+                  label: 'Organization',
+                  testId: 'deal-organization',
+                  value: d.organization ? (
+                    <Link to={`/organizations/${d.organization.id}`}>{d.organization.name}</Link>
+                  ) : (
+                    <span className="muted">No organization</span>
+                  ),
+                },
+                {
+                  label: 'Main contact',
+                  testId: 'deal-contact',
+                  value: d.main_contact ? (
+                    <Link to={`/contacts/${d.main_contact.id}`}>{d.main_contact.name}</Link>
+                  ) : (
+                    <span className="muted">None</span>
+                  ),
+                },
+              ]}
+            />
+          </Panel>
+          <History kind="deal" id={d.id} enabled={!deleted} />
+        </div>
         <div className={styles.stack}>
           <LogActivity dealId={d.id} />
           <Panel title="Timeline">

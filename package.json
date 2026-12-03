@@ -6,8 +6,10 @@
   ],
   "scripts": {
     "dev": "concurrently --kill-others --names api,web \"npm:dev:api\" \"npm:dev:web\"",
-    "dev:api": "uv run uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload --reload-dir backend",
+    "dev:api": "uv run uvicorn --factory app.main:create_app --host 127.0.0.1 --port 8000 --reload --reload-dir backend",
     "dev:web": "npm run dev --workspace frontend",
+    "dev:test": "node scripts/dev-test.mjs",
+    "start": "npm run build --workspace frontend && uv run uvicorn --factory app.main:create_app --host 127.0.0.1 --port 8000",
     "seed": "uv run python -m app.seed",
     "test": "node scripts/run.mjs test",
     "test:backend": "uv run pytest --cov --cov-report=term --cov-report=json:coverage/backend.json",

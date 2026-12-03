@@ -1,4 +1,5 @@
 import { spawn, type ChildProcess, type SpawnOptions } from 'node:child_process'
+import { rmSync } from 'node:fs'
 import path from 'node:path'
 import { stripVTControlCharacters } from 'node:util'
 import { API_PORT, BUILT, NOW, WEB_PORT } from '../playwright.config'
@@ -7,15 +8,21 @@ export type Servers = { apiUrl: string; webUrl: string; stop: () => Promise<void
 
 /**
  * Starts an API server and a Vite server for one Playwright worker, on ports and
- * a database of its own, so workers run in parallel without sharing data.
+ * a database of its own, so workers run in parallel without sharing data. The API
+ * runs in test mode: the test sign-in, on SQLite, never touching Supabase.
  */
 export async function startServers(index: number): Promise<Servers> {
   const apiPort = API_PORT + index
   const webPort = WEB_PORT + index
+  // A new database each run, which the migrations build and the sample data fills.
+  const database = `data/e2e-${index}.db`
+  for (const suffix of ['', '-journal', '-wal', '-shm']) rmSync(database + suffix, { force: true })
   const api = await start(
     'uv',
-    ['run', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(apiPort)],
-    { env: { ...process.env, ACCOUNTABLE_DB: `data/e2e-${index}.db`, ACCOUNTABLE_NOW: NOW, ACCOUNTABLE_TEST: '1' } },
+    ['run', 'uvicorn', '--factory', 'app.main:create_app', '--host', '127.0.0.1', '--port', String(apiPort)],
+    {
+      env: { ...process.env, DATABASE_URL: `sqlite:///${database}`, ACCOUNTABLE_NOW: NOW, ACCOUNTABLE_TEST: '1' },
+    },
     /Application startup complete/,
   )
   // In CI, `vite preview` serves the app built by e2e/build.ts, with the same

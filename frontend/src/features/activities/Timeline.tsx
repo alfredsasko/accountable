@@ -7,6 +7,7 @@ import Dialog, { DialogActions } from '@/components/Dialog'
 import EmptyState from '@/components/EmptyState'
 import Skeleton from '@/components/Skeleton'
 import { formatDateTime } from '@/lib/format'
+import { personName } from '@/lib/people'
 import { stageName } from '@/features/deals/stages'
 import { EntryIcon } from '@/features/activities/icons'
 import ActivityForm from '@/features/activities/ActivityForm'
@@ -81,6 +82,9 @@ function Entry({
         </p>
         <p className={styles.meta}>
           <span className="num">{formatDateTime(entry.at)}</span>
+          {isActivity
+            ? ` · ${personName(entry.created_by ?? null)}`
+            : entry.created_by && ` · ${entry.created_by.name}`}
           {showDeal && entry.deal && (
             <>
               {' · on deal: '}

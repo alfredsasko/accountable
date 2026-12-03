@@ -391,3 +391,31 @@ Every unit test, old and new, runs in under a second. Checked with `pytest --dur
 | 4. Search finds by part of a name, in any case | `test_search.py` and `search.spec.ts` |
 | 5. The theme is remembered, and System follows the device | `mode.test.ts` and `menu.spec.ts` |
 | 6. The built app runs locally the way Render runs it | The hand check with `npm run start` against Supabase in phase 1 |
+
+## 5. Changes while building
+
+What differs from the plan above, and why. The spec files are updated to match.
+
+- **Row level security on Postgres.** `0001_initial` switches it on for every table, `alembic_version` included, with no policies. Supabase offers the public schema through its Data API to anyone with the publishable key, and every browser gets that key from `/api/config`. Without it, anyone could read or change the data around the app. The app connects as the tables' owner, so it isn't affected. Recorded in `technical.md` and `deployment.md`.
+- **`features/auth/client.ts`** (new): the sign-in client types and the Supabase client sit in their own file, so `session.ts` and `testClient.ts` don't import each other.
+- **`app/NoServerBanner.tsx`** polls `GET /api/health` instead of `/api/meta`, which now needs a sign-in. Its text follows `app.md`: "Can't reach Accountable. Check your internet connection."
+- **`npm run start`** serves on port 8000, fixed, because `$PORT` doesn't work in a Windows shell. `render.yaml` passes Render's `$PORT` itself.
+- **`postgresql://` becomes `postgresql+psycopg://`** in `core/config.py`, where the settings are read, not in `core/db.py`.
+- **`npm run seed` ends with exit code 1** when it refuses, so a script that runs it can tell.
+- **SQLite waits its turn without a thread:** the one-request-at-a-time gate is an async lock, so requests waiting for SQLite don't hold threads.
+- **"Changed" on the added line** also shows when the last change was by someone else in the same second as the record was added, since times are kept to the second.
+- **`useMode()`** returns the mode alone, not a pair with a setter, so `App.tsx`'s one line changed (`const mode = useMode()`). The setter moved to `useTheme()`.
+- **`/api` addresses that don't exist** return a 404 when the built app is served, never the frontend's page. A POST to one may return 405, from the catch-all GET route.
+- **The top bar is sticky with the page color behind it,** so it still reads as no fill while the page scrolls under it unseen. ui-check flagged the spec's "no fill" wording, so `app.md` and `design.md` now say this. ui-check also found that the page-header search boxes are filled with `panel`, as on `main` since the MVP; `design.md` said only the top bar's was, so it now names both.
+- **A pipeline end-to-end test waits for the board** before reading the Won column. The sign-in check before the data loads made its race show up in a clean-copy run.
+- **A database that can't be reached stops the app with one message** (`check_connection` in `core/db.py`, called by `create_app` before uvicorn starts it, and by `npm run seed`). The first `npm start` against Supabase failed on a wrong password with a 150-line traceback. Postgres connections also give up after 10 seconds.
+- **`.gitleaks.toml`** isn't changed: gitleaks doesn't flag the test key in `core/auth.py`.
+- **The user menu's keyboard test waits for each arrow key's move** before the next key. Radix moves the focus just after the key, so two quick presses while the page repainted for dark mode both started from the same item. It failed about once in 20 runs, and passed 100 of 100 after.
+- **`.env` wins over the shell** (`settings_customise_sources` in `core/config.py`). A `DATABASE_URL` left in the person's shell made `npm start` fail with a wrong password while `.env` was right. Render has no `.env`, so it still uses its own settings. Test mode never reads `.env`, so the tests and `npm run dev:test` never see the team's settings.
+- **A history on every record page, and who made each stage change.** At the hand check, the person couldn't see who had edited their records: the "Changed … by …" line was the only place, and a move on the board showed on the timeline with no name. At their request (success criterion 3, read as "who added and changed it"):
+  - migration `0002_history` adds `stage_changes.changed_by` and a `changes` table, one row per save that changed an organization, contact or deal, with who, when and which fields. Row level security is on for it, as for the others. On SQLite the stage changes table is rebuilt to add the linked column.
+  - `app/history/` keeps the rows (`snapshot`, `differing`, `add`, `note`, `forget`) and serves `GET /{organizations,contacts,deals}/{id}/history`. The areas call it in the same transaction as each save, including the changes a save makes as a result (a won deal's contact, the records a delete unlinks).
+  - a save that changes no value is no longer a change: before, sending an unchanged value moved "last changed" to the sender.
+  - the frontend's `features/history/History.tsx` is a History panel at the bottom of the left column on each record page. Timeline stage changes show who made them.
+  - the sample data comes from five made-up teammates (`TEAM` in `seed/generate.py`), only in the app's `users` table, never in Supabase Auth, replacing "Sample data" as the author. They draw from a random sequence of their own, so the records themselves are unchanged. Supabase was emptied and reseeded with it, at the person's request.
+  - the intent's "Sample records show 'Sample data' as their author" and the spec's "Not in the product: a full history" changed with it.

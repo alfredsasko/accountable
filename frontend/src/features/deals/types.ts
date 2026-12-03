@@ -1,3 +1,4 @@
+import type { Person } from '@/lib/people'
 import type { Ref } from '@/lib/api'
 import type { StageKey } from '@/features/deals/stages'
 
@@ -15,7 +16,9 @@ export type Deal = {
   days_late: number | null
   set_by_hand: boolean
   created_at: string
+  created_by: Person | null
   updated_at: string
+  updated_by: Person | null
 }
 
 export type DealInput = {

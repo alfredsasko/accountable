@@ -15,7 +15,7 @@ Accountable comes with sample data, so every screen has figures from the first d
   - a few probabilities set by hand
   - three open deals with no main contact
 - **Consistent with the rules:** the main contact of every won deal is a customer.
-- **History:** each deal has stage changes leading up to its current stage, so timelines and recent activity show moves.
+- **History:** each deal has stage changes leading up to its current stage, so timelines and recent activity show moves. About 4 in 10 organizations, contacts and deals also have a save or two after they were added, every contact past Lead has the save that changed their status (or the won deal that did), and every probability set by hand has the save that set it, after the deal's last move.
 - **Follow-ups:**
   - some overdue
   - at least one due today
@@ -23,7 +23,7 @@ Accountable comes with sample data, so every screen has figures from the first d
   - some already done
 - **Today's events:** events on today's date happen no later than ten minutes before the current hour, so nothing is in the future.
 - **Names:** all companies and people are made up.
-- **Author:** no person. Sample records and activities show "Sample data" as who added them, and as who last changed them until someone does ([records.md](records.md#shared-record-rules)).
+- **Teammates:** five made-up people add, change and move the sample records: Riley Chen, Morgan Adler, Nora Quinn, Ravi Shah, and tom.becker@example.com, who has no display name, so the email shows. Each organization has a teammate who does most of the work on its contacts, deals and activities. They're only in the app's users table, with example.com emails, and never in Supabase Auth, so nobody can sign in as them. A reset keeps them. Who last changed each record is the person of its newest history entry ([records.md](records.md#shared-record-rules)).
 - **Repeatable:** the data is generated with a fixed random seed, so the same day always gives the same data, and tests can rely on it.
 - **Dates don't move:** in Supabase, the dates are fixed on the day `npm run seed` ran. As time passes, the sample deals age like real ones.
 

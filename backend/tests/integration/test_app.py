@@ -1,3 +1,9 @@
+from sqlalchemy import func, select
+
+from app.tables import organizations
+from tests.conftest import SUPABASE
+
+
 def test_meta_lists_six_stages(client):
     response = client.get("/api/meta")
     assert response.status_code == 200
@@ -76,6 +82,12 @@ def test_a_new_database_fills_itself_on_startup(sample_api):
     assert len(dashboard["recent_activity"]) == 10
 
 
+def test_outside_test_mode_a_new_database_stays_empty(make_client, tmp_path):
+    client = make_client(tmp_path / "team.db", empty=False, test=False, **SUPABASE)
+    with client.app.state.engine.connect() as conn:
+        assert conn.execute(select(func.count()).select_from(organizations)).scalar_one() == 0
+
+
 def test_an_emptied_database_isnt_refilled_on_restart(make_client, tmp_path):
     path = str(tmp_path / "emptied.db")
     first = make_client(path, empty=False)
@@ -85,37 +97,6 @@ def test_an_emptied_database_isnt_refilled_on_restart(make_client, tmp_path):
     assert second.get("/api/deals").json() == []
 
 
-def test_the_seed_command_wipes_and_refills_a_database_with_changes(make_client, tmp_path):
-    import subprocess
-    import sys
-
-    path = str(tmp_path / "changed.db")
-    first = make_client(path, empty=False)
-    first.delete("/api/organizations/1")
-    first.post("/api/organizations", json={"name": "Brand new"})
-    first.__exit__(None, None, None)
-
-    result = subprocess.run(
-        [sys.executable, "-m", "app.seed"],
-        env={"ACCOUNTABLE_DB": path, "ACCOUNTABLE_NOW": "2026-11-19T14:30:00", "PATH": ""},
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    assert result.stdout.strip() == ("Sample data loaded: 25 organizations, 80 contacts, 140 deals, 350 activities.")
-    second = make_client(path, empty=False)
-    names = [o["name"] for o in second.get("/api/organizations").json()]
-    assert len(names) == 25
-    assert "Brand new" not in names
-    assert second.get("/api/organizations/1").status_code == 200
-    # Ids start from 1 again.
-    assert max(o["id"] for o in second.get("/api/organizations").json()) == 25
-
-
-def test_the_test_reset_call_is_absent_without_accountable_test(client):
-    assert client.post("/api/test/reset").status_code == 404
-
-
 def test_the_test_reset_call_refills_the_database(make_client, tmp_path):
     client = make_client(str(tmp_path / "e2e.db"), empty=False, test=True)
     client.delete("/api/deals/1")
@@ -123,6 +104,47 @@ def test_the_test_reset_call_refills_the_database(make_client, tmp_path):
     assert response.status_code == 200
     assert response.json() == {"organizations": 25, "contacts": 80, "deals": 140, "activities": 350}
     assert client.get("/api/deals/1").status_code == 200
+
+
+def test_health_and_config_in_test_mode(client):
+    assert client.get("/api/health").json() == "ok"
+    assert client.get("/api/config").json() == {"mode": "test"}
+
+
+def test_health_and_config_outside_test_mode(make_client):
+    client = make_client(test=False, **SUPABASE)
+    assert client.get("/api/health").json() == "ok"
+    assert client.get("/api/config").json() == {
+        "mode": "supabase",
+        "url": SUPABASE["supabase_url"],
+        "publishable_key": SUPABASE["supabase_publishable_key"],
+    }
+
+
+def test_the_built_app_is_served_for_every_address_but_the_api(make_client, tmp_path):
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<!doctype html><title>Accountable</title>")
+    (dist / "assets" / "app.js").write_text("console.log('app')")
+    client = make_client(frontend=dist)
+
+    for path in ("/", "/deals/12", "/organizations"):
+        response = client.get(path)
+        assert response.status_code == 200, path
+        assert response.text == "<!doctype html><title>Accountable</title>", path
+    assert client.get("/assets/app.js").text == "console.log('app')"
+    # Nothing outside the built app's folder.
+    assert "Accountable" in client.get("/assets/../../dist/index.html").text
+    for path in ("/api/nothing-here", "/api"):
+        response = client.get(path)
+        assert response.status_code == 404, path
+        assert response.json() == {"detail": "Not Found"}
+
+
+def test_renders_own_address_is_allowed(make_client):
+    client = make_client(allowed_hosts=["localhost", "127.0.0.1"], render_external_hostname="accountable.onrender.com")
+    assert client.get("/api/health", headers={"host": "accountable.onrender.com"}).status_code == 200
+    assert client.get("/api/health", headers={"host": "someone-else.onrender.com"}).status_code == 400
 
 
 def test_the_api_answers_only_to_this_computers_names(make_client):

@@ -4,6 +4,7 @@ from typing import Annotated
 from pydantic import Field, field_validator
 from sqlalchemy import Select, select
 
+from app.core.people import Person, who, who_columns
 from app.core.schemas import Input, Model, Ref, UtcDateTime, not_null, required_text
 from app.deals.stages import Stage, days_late, expected_revenue, set_by_hand
 from app.tables import contacts, deals, organizations
@@ -61,7 +62,9 @@ class DealOut(Model):
     days_late: int | None
     set_by_hand: bool
     created_at: UtcDateTime
+    created_by: Person | None
     updated_at: UtcDateTime
+    updated_by: Person | None
 
     @classmethod
     def from_row(cls, row, today: date) -> "DealOut":
@@ -81,15 +84,18 @@ class DealOut(Model):
             set_by_hand=set_by_hand(row.stage, row.probability),
             created_at=row.created_at,
             updated_at=row.updated_at,
+            **who(row),
         )
 
 
 def deal_select() -> Select:
-    """Deals with their organization's and main contact's names, for DealOut.from_row()."""
+    """Deals with their organization's and main contact's names, and who added and
+    last changed them, for DealOut.from_row()."""
     return select(
         deals,
         organizations.c.name.label("organization_name"),
         contacts.c.name.label("main_contact_name"),
+        *who_columns(deals),
     ).select_from(
         deals.outerjoin(organizations, deals.c.organization_id == organizations.c.id).outerjoin(
             contacts, deals.c.main_contact_id == contacts.c.id

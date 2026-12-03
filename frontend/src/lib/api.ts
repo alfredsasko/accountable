@@ -1,4 +1,5 @@
-/** A fetch wrapper: JSON in and out, field errors from a 422, and an "unreachable" error. */
+/** A fetch wrapper: JSON in and out, the sign-in token, field errors from a 422,
+ *  an "unreachable" error, and a signal when the server says the sign-in has ended. */
 
 export type FieldErrors = Record<string, string>
 
@@ -29,6 +30,22 @@ function unreachable(status = 0): ApiError {
   return new ApiError("Can't reach Accountable.", { status, unreachable: true })
 }
 
+// The sign-in's token, taken just before each request so an expired one is
+// renewed first. Set by features/auth/session.ts.
+let accessToken: () => Promise<string | null> = async () => null
+
+export function setAccessTokenSource(source: () => Promise<string | null>) {
+  accessToken = source
+}
+
+// Told when the server refuses a request because the sign-in has ended (a 401).
+const signedOutListeners = new Set<() => void>()
+
+export function onSignedOut(listener: () => void): () => void {
+  signedOutListeners.add(listener)
+  return () => signedOutListeners.delete(listener)
+}
+
 export function isUnreachable(error: unknown): boolean {
   return error instanceof ApiError && error.unreachable
 }
@@ -41,16 +58,21 @@ export function isWorthRetrying(error: unknown): boolean {
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
 export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = {}
+  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const token = await accessToken()
+  if (token) headers.Authorization = `Bearer ${token}`
   let response: Response
   try {
     response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
     throw unreachable()
   }
+  if (response.status === 401) signedOutListeners.forEach((listener) => listener())
 
   if (response.status === 503 && response.headers.get('x-accountable-unreachable')) {
     throw unreachable(503)

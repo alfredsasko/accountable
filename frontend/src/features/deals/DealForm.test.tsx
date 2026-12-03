@@ -35,7 +35,9 @@ const ORPHAN: Deal = {
   days_late: null,
   set_by_hand: false,
   created_at: '2026-11-01T10:00:00Z',
+  created_by: null,
   updated_at: '2026-11-01T10:00:00Z',
+  updated_by: null,
 }
 
 afterEach(() => {

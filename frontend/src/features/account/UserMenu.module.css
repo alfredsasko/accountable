@@ -1,0 +1,114 @@
+.button {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sea-green);
+  color: var(--midnight);
+  font: 600 13px var(--sans);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--sea-green-hover);
+}
+
+.menu {
+  z-index: 60;
+  width: 260px;
+  padding: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-lift);
+}
+
+.who {
+  padding: 8px 10px 10px;
+}
+
+.name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.email {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.label {
+  padding: 4px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+/* Drawn as the segmented control */
+.themes {
+  display: flex;
+  gap: 2px;
+  margin: 0 10px 8px;
+  padding: 3px;
+  background: var(--seg);
+  border-radius: 10px;
+}
+
+.theme {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 4px;
+  border-radius: var(--radius);
+  font: 500 13px var(--sans);
+  color: var(--ink-muted);
+  cursor: pointer;
+  outline: none;
+}
+
+.theme:hover,
+.theme[data-highlighted] {
+  color: var(--ink);
+}
+
+.theme[data-highlighted] {
+  box-shadow: 0 0 0 2px var(--sea-green);
+}
+
+.theme[data-state='checked'] {
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.separator {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--seg);
+}
+
+.item {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+}
+
+.item[data-highlighted] {
+  background: var(--page);
+}

@@ -1,3 +1,6 @@
+from tests.integration.conftest import JANE, SAM, who
+
+
 def stage_changes(api, deal_id):
     return [e for e in api.get(f"/deals/{deal_id}/timeline") if e["kind"] == "stage_change"]
 
@@ -374,3 +377,30 @@ def test_foreign_keys_unlink_and_cascade_as_a_safety_net(api):
         conn.exec_driver_sql(f"DELETE FROM deals WHERE id = {deal['id']}")
         assert conn.exec_driver_sql("SELECT count(*) FROM activities").scalar() == 0
         assert conn.exec_driver_sql("SELECT count(*) FROM stage_changes").scalar() == 0
+
+
+# ---------- Who added and last changed it ----------
+
+
+def test_who_added_and_last_changed_it(api):
+    deal = api.deal("Fleet pilot")
+    assert deal["created_by"] == deal["updated_by"] == who(JANE)
+    edited = api.as_person(SAM).patch(f"/deals/{deal['id']}", {"value": 12_000})
+    assert edited["created_by"] == who(JANE)
+    assert edited["updated_by"] == who(SAM)
+    assert api.get("/deals")[-1]["updated_by"] == who(SAM)
+
+
+def test_winning_a_deal_counts_as_a_change_to_its_contact(api):
+    contact = api.contact("Mara Okafor")
+    deal = api.deal("Fleet pilot", main_contact_id=contact["id"], stage="negotiation")
+    saved = api.as_person(SAM).patch(f"/deals/{deal['id']}", {"stage": "won"})
+    assert saved["updated_by"] == who(SAM)
+    assert api.get(f"/contacts/{contact['id']}")["updated_by"] == who(SAM)
+    assert api.get(f"/contacts/{contact['id']}")["created_by"] == who(JANE)
+
+
+def test_a_deal_added_as_won_counts_as_a_change_to_its_contact(api):
+    contact = api.contact("Mara Okafor")
+    api.as_person(SAM).deal("Fleet pilot", main_contact_id=contact["id"], stage="won")
+    assert api.get(f"/contacts/{contact['id']}")["updated_by"] == who(SAM)

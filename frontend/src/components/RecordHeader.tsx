@@ -9,12 +9,14 @@ type Props = {
   /** A line of details under the title */
   details?: ReactNode
   notes?: string | null
+  /** Who added and last changed the record */
+  added?: ReactNode
   onEdit: () => void
   onDelete: () => void
 }
 
 /** The top of a record's page: its name and details, with Edit and Delete. */
-export default function RecordHeader({ title, badges, details, notes, onEdit, onDelete }: Props) {
+export default function RecordHeader({ title, badges, details, notes, added, onEdit, onDelete }: Props) {
   return (
     <header className={styles.header}>
       <div className={styles.main}>
@@ -23,6 +25,7 @@ export default function RecordHeader({ title, badges, details, notes, onEdit, on
           {badges}
         </div>
         {details && <div className={styles.details}>{details}</div>}
+        {added}
         {notes && <p className={styles.notes}>{notes}</p>}
       </div>
       <div className={styles.actions}>

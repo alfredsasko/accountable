@@ -29,6 +29,7 @@ from app.deals.schemas import (
     deal_select,
 )
 from app.deals.stages import CLOSED_STAGES, OPEN_STAGES, STAGES, USUAL_PROBABILITY, total_expected_revenue
+from app.history import service as history
 from app.organizations import service as organizations_service
 from app.tables import deals, stage_changes
 
@@ -90,10 +91,13 @@ def _place(conn: Connection, deal_id: int, stage: str, index: int | None) -> Non
     The deal goes just before the card at that index, or just after the last
     card shown.
     """
+    # The column's rows stay locked until the move commits, so two moves at once
+    # can't give two cards the same position. SQLite, with one writer, ignores it.
     rows = conn.execute(
         select(deals.c.id, deals.c.close_date)
         .where(deals.c.stage == stage, deals.c.id != deal_id)
         .order_by(deals.c.position, deals.c.id)
+        .with_for_update()
     ).all()
     ids = [row.id for row in rows]
     slot = 0
@@ -114,15 +118,17 @@ def _place(conn: Connection, deal_id: int, stage: str, index: int | None) -> Non
 # ---------- Stage changes ----------
 
 
-def change_stage(conn: Connection, deal_id: int, new_stage: str, index: int | None = None) -> Effects:
-    """The only code that changes a deal's stage.
+def change_stage(conn: Connection, deal_id: int, new_stage: str, by: str, index: int | None = None) -> Effects:
+    """The only code that changes a deal's stage. Its effects count as changes by
+    the person making it (by).
 
     A move within the same stage changes only the position. A new stage:
     1. takes the stage's usual probability
     2. records a stage change
     3. at Won or Lost, sets the close date to today
     4. at Won, makes the main contact a customer if they aren't one yet
-    The deal goes to the index given, or to the top of its new column.
+    The deal goes to the index given, or to the top of its new column. The
+    caller keeps the deal's history entry.
     """
     row = _row(conn, deal_id)
     if new_stage == row.stage:
@@ -131,30 +137,39 @@ def change_stage(conn: Connection, deal_id: int, new_stage: str, index: int | No
         return Effects()
 
     now = clock.now()
-    values: dict = {"stage": new_stage, "probability": USUAL_PROBABILITY[new_stage], "updated_at": now}
+    values: dict = {
+        "stage": new_stage,
+        "probability": USUAL_PROBABILITY[new_stage],
+        "updated_at": now,
+        "updated_by": by,
+    }
     effects = Effects()
     if new_stage in CLOSED_STAGES:
         values["close_date"] = clock.today()
         effects.close_date_set = True
     conn.execute(update(deals).where(deals.c.id == deal_id).values(**values))
     conn.execute(
-        insert(stage_changes).values(deal_id=deal_id, from_stage=row.stage, to_stage=new_stage, changed_at=now)
+        insert(stage_changes).values(
+            deal_id=deal_id, from_stage=row.stage, to_stage=new_stage, changed_at=now, changed_by=by
+        )
     )
     if new_stage == "won" and row.main_contact_id is not None:
-        effects.contact_now_customer = contacts_service.make_customer(conn, row.main_contact_id)
+        effects.contact_now_customer = contacts_service.make_customer(conn, row.main_contact_id, by)
     _place(conn, deal_id, new_stage, index)
     return effects
 
 
-def move_deal(conn: Connection, deal_id: int, data: MoveIn) -> MoveOut:
-    effects = change_stage(conn, deal_id, data.stage, data.index)
+def move_deal(conn: Connection, deal_id: int, data: MoveIn, by: str) -> MoveOut:
+    before = history.snapshot(conn, "deal", deal_id)
+    effects = change_stage(conn, deal_id, data.stage, by, data.index)
+    history.note(conn, "deal", deal_id, before, by)
     return MoveOut(deal=_get(conn, deal_id), effects=effects)
 
 
 # ---------- Creating and editing ----------
 
 
-def create_deal(conn: Connection, data: DealIn) -> DealOut:
+def create_deal(conn: Connection, data: DealIn, by: str) -> DealOut:
     """A deal created at Won or Lost gets today's close date if it has none, and
     at Won its main contact becomes a customer. No stage change is recorded."""
     _check_links(conn, data.model_dump())
@@ -178,21 +193,25 @@ def create_deal(conn: Connection, data: DealIn) -> DealOut:
             close_date=close_date,
             position=-1,
             created_at=now,
+            created_by=by,
             updated_at=now,
+            updated_by=by,
         )
         .returning(deals.c.id)
     ).scalar_one()
     _place(conn, deal_id, stage, None)
     if stage == "won" and data.main_contact_id is not None:
-        contacts_service.make_customer(conn, data.main_contact_id)
+        contacts_service.make_customer(conn, data.main_contact_id, by)
     return _get(conn, deal_id)
 
 
-def update_deal(conn: Connection, deal_id: int, data: DealPatch) -> DealSaved:
+def update_deal(conn: Connection, deal_id: int, data: DealPatch, by: str) -> DealSaved:
     """A new stage goes through change_stage() first, then any probability and
     close date in the request are applied on top. Won and Lost keep 100% and 0%.
-    The answer carries the stage change's effects, for the frontend's message."""
+    The answer carries the stage change's effects, for the frontend's message.
+    The whole save is one history entry, naming every field it changed."""
     row = _row(conn, deal_id)
+    before = history.snapshot(conn, "deal", deal_id)
     sent = data.sent()
     _check_links(conn, sent)
     stage = sent.get("stage") or row.stage
@@ -202,19 +221,23 @@ def update_deal(conn: Connection, deal_id: int, data: DealPatch) -> DealSaved:
         raise Invalid({"close_date": CLOSED_NEEDS_DATE})
     now = clock.now()
 
-    fields = {k: v for k, v in sent.items() if k in ("name", "organization_id", "main_contact_id", "value")}
+    fields = history.differing(
+        before, {k: v for k, v in sent.items() if k in ("name", "organization_id", "main_contact_id", "value")}
+    )
     if fields:
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(**fields, updated_at=now))
+        conn.execute(update(deals).where(deals.c.id == deal_id).values(**fields, updated_at=now, updated_by=by))
 
     effects = Effects()
     if stage != row.stage:
-        effects = change_stage(conn, deal_id, stage)
+        effects = change_stage(conn, deal_id, stage, by)
 
     after = {k: v for k, v in sent.items() if k in ("probability", "close_date")}
     if stage in CLOSED_STAGES and "probability" in after:
         after["probability"] = USUAL_PROBABILITY[stage]
+    after = history.differing(history.snapshot(conn, "deal", deal_id), after)
     if after:
-        conn.execute(update(deals).where(deals.c.id == deal_id).values(**after, updated_at=now))
+        conn.execute(update(deals).where(deals.c.id == deal_id).values(**after, updated_at=now, updated_by=by))
+    history.note(conn, "deal", deal_id, before, by)
     return DealSaved(**_get(conn, deal_id).model_dump(), effects=effects)
 
 
@@ -234,6 +257,7 @@ def delete_deal(conn: Connection, deal_id: int) -> DealDeletePreview:
     preview = delete_preview(conn, deal_id)
     activities_service.delete_for_deal(conn, deal_id)
     conn.execute(sql_delete(stage_changes).where(stage_changes.c.deal_id == deal_id))
+    history.forget(conn, "deal", [deal_id])
     conn.execute(sql_delete(deals).where(deals.c.id == deal_id))
     return preview
 

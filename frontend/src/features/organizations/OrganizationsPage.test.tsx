@@ -18,7 +18,9 @@ const BASE: Organization = {
   open_deal_count: 0,
   open_value: 0,
   created_at: '2026-11-01T10:00:00Z',
+  created_by: null,
   updated_at: '2026-11-01T10:00:00Z',
+  updated_by: null,
 }
 
 const ORGANIZATIONS: Organization[] = [

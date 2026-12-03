@@ -8,23 +8,52 @@ type ConsoleErrors = {
   allow: (pattern: RegExp) => void
 }
 
+/** A session from the test sign-in, as the app keeps it in local storage */
+export type TestSession = { access_token: string; user: { id: string; email: string; name: string } }
+
+// The made-up people of the test sign-in (backend/app/testing.py)
+export const PEOPLE = {
+  jane: 'jane.park@example.com',
+  sam: 'sam.lee@example.com',
+  alex: 'alex.morgan@example.com',
+} as const
+export const TEST_PASSWORD = 'test-password'
+const SESSION_KEY = 'accountable-test-session'
+
 type Fixtures = {
+  /** Start the page signed in as Jane Park. True unless a test says test.use({ signedIn: false }) */
+  signedIn: boolean
   api: APIRequestContext
   resetData: void
   consoleErrors: ConsoleErrors
+  /** Switches the page to another person's session and reloads it */
+  signInAs: (page: Page, person: keyof typeof PEOPLE) => Promise<TestSession>
 }
 
 type WorkerFixtures = {
-  /** This worker's own servers, and a client for its API */
-  servers: { webUrl: string; api: APIRequestContext }
+  /** This worker's own servers, Jane Park's session, and a client for the API signed in as her */
+  servers: { webUrl: string; apiUrl: string; api: APIRequestContext; session: TestSession }
+}
+
+/** Signs in with the test sign-in, through the API. */
+async function testSignIn(request: APIRequestContext, email: string): Promise<TestSession> {
+  const response = await request.post('test/sign-in', { data: { email, password: TEST_PASSWORD } })
+  expect(response.ok(), `POST /api/test/sign-in as ${email}`).toBeTruthy()
+  return (await response.json()) as TestSession
 }
 
 export const test = base.extend<Fixtures, WorkerFixtures>({
   servers: [
     async ({ playwright }, use, workerInfo) => {
       const servers = await startServers(workerInfo.parallelIndex)
-      const api = await playwright.request.newContext({ baseURL: servers.apiUrl })
-      await use({ webUrl: servers.webUrl, api })
+      const anyone = await playwright.request.newContext({ baseURL: servers.apiUrl })
+      const session = await testSignIn(anyone, PEOPLE.jane)
+      await anyone.dispose()
+      const api = await playwright.request.newContext({
+        baseURL: servers.apiUrl,
+        extraHTTPHeaders: { Authorization: `Bearer ${session.access_token}` },
+      })
+      await use({ webUrl: servers.webUrl, apiUrl: servers.apiUrl, api, session })
       await api.dispose()
       await servers.stop()
     },
@@ -35,8 +64,21 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     await use(servers.webUrl)
   },
 
+  signedIn: [true, { option: true }],
+
   api: async ({ servers }, use) => {
     await use(servers.api)
+  },
+
+  signInAs: async ({ servers, playwright }, use) => {
+    const anyone = await playwright.request.newContext({ baseURL: servers.apiUrl })
+    await use(async (page, person) => {
+      const session = await testSignIn(anyone, PEOPLE[person])
+      await page.evaluate(([key, value]) => localStorage.setItem(key, value), [SESSION_KEY, JSON.stringify(session)])
+      await page.reload()
+      return session
+    })
+    await anyone.dispose()
   },
 
   // Fresh sample data before each test.
@@ -67,9 +109,22 @@ export const test = base.extend<Fixtures, WorkerFixtures>({
     { auto: true },
   ],
 
-  page: async ({ page }, use) => {
+  page: async ({ page, signedIn, servers }, use) => {
     // The same moment the API server starts at, so dates and greetings match.
     await page.clock.setFixedTime(new Date(NOW))
+    if (signedIn) {
+      // Jane Park's session, put in place before the app first loads, as if she had
+      // signed in earlier. Only once per tab, so signing out or switching person
+      // isn't undone by the next reload.
+      await page.addInitScript(
+        ([key, value]) => {
+          if (sessionStorage.getItem('e2e-signed-in')) return
+          sessionStorage.setItem('e2e-signed-in', '1')
+          localStorage.setItem(key, value)
+        },
+        [SESSION_KEY, JSON.stringify(servers.session)],
+      )
+    }
     await use(page)
   },
 })

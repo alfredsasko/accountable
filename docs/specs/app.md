@@ -29,7 +29,7 @@ Part of the [Accountable spec](../spec.md). Who uses the app and where, the app 
   - The current page is a Sea Green rounded square with a Midnight icon and label.
   - Nothing is pinned to the bottom of the rail. The theme moved to the user menu.
 - **Navigation order:** daily use, as above. Icons come from lucide.
-- **Top bar:** a thin bar, 56px high, across the top of every page to the right of the sidebar, above the page's header row. It sits on the page background, with no fill, border or shadow of its own, so it doesn't read as a line along the top of the page.
+- **Top bar:** a thin bar, 56px high, across the top of every page to the right of the sidebar, above the page's header row. It sits on the page background, with no fill, border or shadow of its own, so it doesn't read as a line along the top of the page. It stays at the top as the page scrolls, with the page color behind it, so what scrolls under it is hidden.
   - On the left, the search box ([search.md](search.md)).
   - On the right, the initials button that opens the user menu ([accounts.md](accounts.md#user-menu)).
   - It stays in place while the page scrolls.

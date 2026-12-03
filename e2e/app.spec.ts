@@ -47,7 +47,10 @@ async function loadTime(page: Page, screen: Screen): Promise<number> {
   return Date.now() - started
 }
 
-test('every screen shows sample data, fits at 1280 and loads within a second', async ({ page, api }) => {
+test('every screen shows sample data, fits at 1280 with its top bar and loads within a second', async ({
+  page,
+  api,
+}) => {
   test.setTimeout(120_000)
   const all = await screens(api)
   // A first visit to each warms Vite up.
@@ -75,6 +78,12 @@ test('every screen shows sample data, fits at 1280 and loads within a second', a
       if (size.width === 1280) {
         const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
         expect(sideways, `${screen.name} has no sideways page scroll at 1280`).toBeLessThanOrEqual(0)
+        // The top bar fits: the search box and the user menu both whole, inside the window.
+        const search = await page.getByRole('combobox', { name: 'Search' }).boundingBox()
+        const account = await page.getByRole('button', { name: /^Account menu for / }).boundingBox()
+        expect(search!.width, `${screen.name}: the search box is 400px wide`).toBe(400)
+        expect(account!.x + account!.width, `${screen.name}: the user menu is in the window`).toBeLessThanOrEqual(1280)
+        expect(search!.x + search!.width, `${screen.name}: search and menu don't overlap`).toBeLessThan(account!.x)
       }
     }
   }
@@ -138,20 +147,32 @@ test('dialogs close with Escape, and the keyboard reaches Save', async ({ page }
 
 test('with the server unreachable, the banner says so in plain words', async ({ page, consoleErrors }) => {
   consoleErrors.allow(/status of 503/)
+  // The sign-in settings were read before the server went away.
   await page.route('**/api/**', (route) =>
-    route.fulfill({
-      status: 503,
-      headers: { 'x-accountable-unreachable': '1' },
-      contentType: 'application/json',
-      body: '{}',
-    }),
+    route.request().url().endsWith('/api/config')
+      ? route.continue()
+      : route.fulfill({
+          status: 503,
+          headers: { 'x-accountable-unreachable': '1' },
+          contentType: 'application/json',
+          body: '{}',
+        }),
   )
   await page.goto('/')
-  await expect(page.getByRole('alert')).toHaveText(
-    "Can't reach Accountable. Check that npm run dev is still running, then refresh.",
-  )
+  await expect(page.getByRole('alert')).toHaveText("Can't reach Accountable. Check your internet connection.")
   // It clears itself once the server answers again.
   await page.unroute('**/api/**')
   await expect(page.getByRole('alert')).toBeHidden({ timeout: 10_000 })
   await expect(page.getByTestId('revenue-won')).toBeVisible()
+})
+
+test.describe('signed out', () => {
+  test.use({ signedIn: false })
+
+  test('the sign-in screen, beside the other screens', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('form', { name: 'Sign in' })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    await page.screenshot({ path: 'test-results/screens/sign-in-1440.png', fullPage: true })
+  })
 })

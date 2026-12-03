@@ -8,7 +8,7 @@ A small business keeps track of its customers and sales in spreadsheets, inboxes
 
 ## What Accountable is
 
-Accountable is a sales CRM for a small team, on the web. Everyone signs in and works on the same organizations, contacts, deals and activities, and each record shows who added it. A pipeline board and a dashboard show how sales are going, and a search box in the top bar finds any record. It should feel sharp, modern and professional, and be a pleasure to use.
+Accountable is a sales CRM for a small team, on the web. Everyone signs in and works on the same organizations, contacts, deals and activities, and each record shows who added it, who last changed it and its history of changes. A pipeline board and a dashboard show how sales are going, and a search box in the top bar finds any record. It should feel sharp, modern and professional, and be a pleasure to use.
 
 It's built to grow into a wider business system later. Today it covers sales only. [Not in the product](#not-in-the-product) lists what's left out.
 
@@ -40,7 +40,7 @@ Left out of the product today:
 
 - Roles and permissions. Everyone can do everything.
 - Signing up in the app, signing in with Google or a magic link, and resetting a password. People are added in Supabase's dashboard.
-- A full history of who did what. Each record keeps only who added it and who last changed it, and stage changes don't record who made them.
+- What a save changed a field from and to. A record's history names the fields each save changed, not their values. Activities have no history: they keep who added them and who last changed them.
 - Live updates while a page is open. Others' changes show when the page fetches its data again.
 - A layout for phones.
 - AI features.

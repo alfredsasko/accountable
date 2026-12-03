@@ -5,8 +5,10 @@ from sqlalchemy import delete as sql_delete
 
 from app.core import clock
 from app.core.errors import NotFound
+from app.core.people import who, who_columns
 from app.deals.schemas import DealOut, deal_select
 from app.deals.stages import OPEN_STAGES
+from app.history import service as history
 from app.organizations.schemas import (
     OrganizationContact,
     OrganizationDeletePreview,
@@ -29,6 +31,7 @@ def _with_figures():
         .label("contact_count"),
         select(func.count()).where(open_deal).scalar_subquery().label("open_deal_count"),
         select(func.coalesce(func.sum(deals.c.value), 0)).where(open_deal).scalar_subquery().label("open_value"),
+        *who_columns(organizations),
     )
 
 
@@ -36,7 +39,11 @@ def _get(conn: Connection, organization_id: int) -> OrganizationOut:
     row = conn.execute(_with_figures().where(organizations.c.id == organization_id)).first()
     if row is None:
         raise NotFound("Organization")
-    return OrganizationOut.model_validate(row)
+    return _out(row)
+
+
+def _out(row) -> OrganizationOut:
+    return OrganizationOut.model_validate({**row._mapping, **who(row)})
 
 
 def exists(conn: Connection, organization_id: int) -> bool:
@@ -45,7 +52,7 @@ def exists(conn: Connection, organization_id: int) -> bool:
 
 def list_organizations(conn: Connection) -> list[OrganizationOut]:
     rows = conn.execute(_with_figures().order_by(organizations.c.name, organizations.c.id))
-    return [OrganizationOut.model_validate(row) for row in rows]
+    return [_out(row) for row in rows]
 
 
 def get_organization(conn: Connection, organization_id: int) -> OrganizationDetail:
@@ -67,21 +74,26 @@ def get_organization(conn: Connection, organization_id: int) -> OrganizationDeta
     )
 
 
-def create_organization(conn: Connection, data: OrganizationIn) -> OrganizationOut:
+def create_organization(conn: Connection, data: OrganizationIn, by: str) -> OrganizationOut:
     now = clock.now()
     new_id = conn.execute(
-        insert(organizations).values(**data.model_dump(), created_at=now, updated_at=now).returning(organizations.c.id)
+        insert(organizations)
+        .values(**data.model_dump(), created_at=now, created_by=by, updated_at=now, updated_by=by)
+        .returning(organizations.c.id)
     ).scalar_one()
     return _get(conn, new_id)
 
 
-def update_organization(conn: Connection, organization_id: int, data: OrganizationPatch) -> OrganizationOut:
-    _get(conn, organization_id)
-    values = data.sent()
+def update_organization(conn: Connection, organization_id: int, data: OrganizationPatch, by: str) -> OrganizationOut:
+    values = history.differing(history.snapshot(conn, "organization", organization_id), data.sent())
     if values:
+        now = clock.now()
         conn.execute(
-            update(organizations).where(organizations.c.id == organization_id).values(**values, updated_at=clock.now())
+            update(organizations)
+            .where(organizations.c.id == organization_id)
+            .values(**values, updated_at=now, updated_by=by)
         )
+        history.add(conn, "organization", organization_id, list(values), by, now)
     return _get(conn, organization_id)
 
 
@@ -93,13 +105,20 @@ def delete_preview(conn: Connection, organization_id: int) -> OrganizationDelete
     return OrganizationDeletePreview(contacts=count(contacts), deals=count(deals))
 
 
-def delete_organization(conn: Connection, organization_id: int) -> OrganizationDeletePreview:
-    """Keeps the organization's contacts and deals, with no organization."""
+def delete_organization(conn: Connection, organization_id: int, by: str) -> OrganizationDeletePreview:
+    """Keeps the organization's contacts and deals, with no organization. Unlinking
+    them counts as a change by the person who deleted it."""
     preview = delete_preview(conn, organization_id)
     now = clock.now()
-    for table in (contacts, deals):
+    for kind, table in (("contact", contacts), ("deal", deals)):
+        linked = conn.execute(select(table.c.id).where(table.c.organization_id == organization_id)).scalars().all()
         conn.execute(
-            update(table).where(table.c.organization_id == organization_id).values(organization_id=None, updated_at=now)
+            update(table)
+            .where(table.c.organization_id == organization_id)
+            .values(organization_id=None, updated_at=now, updated_by=by)
         )
+        for record_id in linked:
+            history.add(conn, kind, record_id, ["organization_id"], by, now)
+    history.forget(conn, "organization", [organization_id])
     conn.execute(sql_delete(organizations).where(organizations.c.id == organization_id))
     return preview

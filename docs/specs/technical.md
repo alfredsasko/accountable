@@ -54,8 +54,10 @@ Tests:         Chrome  --  React app  --/api-->  FastAPI (test mode)  --  SQLite
 | Fonts, served with the app | Fontsource |
 | Styling | CSS Modules, with the color tokens for both modes as CSS variables in one file |
 | Backend | FastAPI, Pydantic, pydantic-settings, SQLAlchemy Core, Uvicorn |
-| Sign-in in the browser | Supabase's JavaScript client, or Supabase Auth's REST API called directly: the plan decides |
-| Postgres driver, token checks, migrations | Chosen in the plan, which makes the case for each new dependency |
+| Sign-in in the browser | `@supabase/auth-js`, only the sign-in part of Supabase's client: it keeps the session and renews it |
+| Postgres driver | psycopg 3 (`psycopg[binary]`) |
+| Token checks | PyJWT, which also fetches and caches Supabase's public signing keys |
+| Migrations | Alembic, run from the app as it starts |
 | Running both servers | concurrently |
 | Tests | Vitest with Testing Library, pytest with FastAPI's TestClient, Playwright Test |
 
@@ -68,18 +70,21 @@ Tests:         Chrome  --  React app  --/api-->  FastAPI (test mode)  --  SQLite
 | `contacts` | id, name, email, phone, job_title, organization_id (set to empty if the organization is deleted), status, created_at, created_by, updated_at, updated_by |
 | `deals` | id, name, organization_id (set to empty), main_contact_id (set to empty), stage, value, probability, close_date, position, created_at, created_by, updated_at, updated_by |
 | `activities` | id, type, description, occurred_at, follow_up_date, follow_up_done, contact_id or deal_id (exactly one), created_at, created_by, updated_at, updated_by |
-| `stage_changes` | id, deal_id, from_stage, to_stage, changed_at |
+| `stage_changes` | id, deal_id, from_stage, to_stage, changed_at, changed_by |
+| `changes` | id, record_type (organization, contact or deal), record_id, changed_at, changed_by, fields (the names of the fields a save changed, comma-separated, in the form's order) |
 
-- **Who:** `created_by` and `updated_by` link to `users`, and are empty for sample data. People are never deleted from `users`.
+- **Who:** `created_by`, `updated_by` and `changed_by` link to `users`. They're empty only in data from before people were recorded. People are never deleted from `users`. The sample data's made-up teammates are rows there too, and nowhere in Supabase Auth.
+- **History:** a record's adding is in the record itself, and each save that changed it is a row in `changes`. The rules modules keep the row in the same transaction as the save, and delete a record's rows with it. A save that changes no value writes nothing.
 - **Deletes:** foreign keys are enforced on Postgres and switched on in SQLite. The rules module also does each delete step in one transaction, so the counts in the confirmation are exactly what happens.
 - **Indexes:** on every link column, and on `follow_up_date`.
 - **Schema:** created and changed by migrations, which run when the app starts, on Postgres and on the tests' SQLite alike ([deployment.md](deployment.md#starting)).
 - **Time:** times are stored in UTC and dates as plain dates.
 - **Old database file:** `data/accountable.db` is no longer used. Its data isn't moved to Supabase.
+- **Locked to the app:** on Postgres, the migrations switch on row level security for every table, with no policies. Supabase offers the public tables through its own Data API to anyone with the publishable key, which every browser has, so without this anyone could read or change the data around the app. The app's own connection owns the tables and isn't affected.
 
 ## API
 
-All under `/api`, in JSON. Each call's rules are the ones in the area files. Every call except `/health` and `/config` needs a sign-in. Every organization, contact, deal and activity comes with `created_by` and `updated_by`, each `{id, name}` or `null` for sample data.
+All under `/api`, in JSON. Each call's rules are the ones in the area files. Every call except `/health` and `/config` needs a sign-in. Every organization, contact, deal and activity comes with `created_by` and `updated_by`, each `{id, name}`, or `null` in data from before people were recorded. Timeline stage changes carry who made them in `created_by`.
 
 | Call | What it does |
 |---|---|
@@ -100,11 +105,13 @@ All under `/api`, in JSON. Each call's rules are the ones in the area files. Eve
 | `POST /deals`, `PATCH /deals/{id}`, `GET /deals/{id}/delete-preview`, `DELETE /deals/{id}` | As for organizations. `PATCH` with a new stage returns the stage change's effects, for the message |
 | `POST /deals/{id}/move` | Takes `{stage, index}`. Changes the stage, the position or both, and returns the effects |
 | `GET /deals/{id}/timeline` | The deal's activities and stage changes, merged, newest first |
+| `GET /organizations/{id}/history`, `GET /contacts/{id}/history`, `GET /deals/{id}/history` | The record's history, newest first: each save as `{action: "changed", at, by, fields}`, then `{action: "added", at, by, fields: []}` ([records.md](records.md#shared-record-rules)) |
 | `GET /pipeline` | The board: six columns in order, each with its cards, count, value and expected revenue, and the summary |
 | `POST /activities`, `PATCH /activities/{id}`, `DELETE /activities/{id}` | Log, edit, delete, mark a follow-up done |
 | `GET /search?q=` | Up to 5 organizations, 5 contacts and 5 deals whose name contains `q`, each with what the result row shows ([search.md](search.md)) |
 | `GET /dashboard?period=qtd\|ytd\|last_quarter\|last_year&follow_ups=week\|month\|quarter` | Everything the dashboard shows, in one call |
 | `POST /test/reset` | Wipes the database and refills it. It exists only in test mode, which the end-to-end servers set |
+| `POST /test/sign-in` | Takes `{email, password}` and returns `{access_token, user}` for one of three made-up people: Jane Park (`jane.park@example.com`), Sam Lee (`sam.lee@example.com`) and `alex.morgan@example.com`, who has no display name. The password is `test-password`. Anything else gets a 401, "Wrong email or password.". Only in test mode |
 
 Dates are `YYYY-MM-DD`. Times are ISO 8601 in UTC, ending in `Z`. Stages, statuses and activity types are sent as lowercase keys (`new`, `lead`, `note`), and the frontend shows their names.
 
@@ -112,5 +119,6 @@ Dates are `YYYY-MM-DD`. Times are ISO 8601 in UTC, ending in `Z`. Stages, status
 
 - No sign-in, or one that has ended, returns a 401: `{"detail": "Not signed in"}`.
 - A bad input returns a 422 with a message for each field: `{"errors": {"field": "message"}}`.
+- An address under `/api` that doesn't exist returns a 404, never the frontend's page.
 - An unknown id returns a 404: `{"detail": "Deal not found"}`.
 - Any other server error returns a 500 as JSON.

@@ -1,5 +1,6 @@
 from typing import Annotated
 
+from app.core.people import Person
 from app.core.schemas import Input, Model, OptionalText, UtcDateTime, not_null, required_text
 from app.deals.schemas import DealOut
 
@@ -28,7 +29,9 @@ class OrganizationOut(Model):
     open_deal_count: int
     open_value: int
     created_at: UtcDateTime
+    created_by: Person | None
     updated_at: UtcDateTime
+    updated_by: Person | None
 
 
 class OrganizationContact(Model):

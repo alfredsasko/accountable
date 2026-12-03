@@ -154,3 +154,25 @@ describe('Timeline', () => {
     expect(screen.getByRole('dialog', { name: 'Delete activity' })).toBeInTheDocument()
   })
 })
+
+describe('who added each activity and made each stage change', () => {
+  it('shows the person after the date and time', () => {
+    setup([
+      { ...CALL, created_by: { id: 'u2', name: 'Sam Lee' } },
+      NOTE,
+      { ...MOVE, created_by: { id: 'u1', name: 'Jane Park' } },
+    ])
+    const items = screen.getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('2026-11-18 14:35 · Sam Lee')
+    expect(items[1]).toHaveTextContent('· Sample data')
+    expect(items[2]).toHaveTextContent('Moved from New to Qualified')
+    expect(items[2]).toHaveTextContent('2026-11-17 09:00 · Jane Park')
+  })
+
+  it('names no one on a stage change made before people were recorded', () => {
+    setup([MOVE])
+    const item = screen.getByRole('listitem')
+    expect(item).not.toHaveTextContent('·')
+    expect(item).not.toHaveTextContent('Sample data')
+  })
+})

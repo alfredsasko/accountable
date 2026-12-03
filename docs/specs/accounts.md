@@ -15,7 +15,7 @@ Part of the [Accountable spec](../spec.md). Who can use Accountable, the sign-in
 - **Initials:** up to two capital letters.
   - From the name: the first letter of the first word and of the last word. "Jane Park" gives "JP", "Jane" gives "J".
   - With no name: from the part of the email before the @, split at dots, dashes and underscores. "jane.park@example.com" gives "JP", "jane@example.com" gives "J".
-- **Sample records** show "Sample data" where a person's name would be ([sample-data.md](sample-data.md)).
+- **Sample records** show the made-up teammates who added and changed them ([sample-data.md](sample-data.md)). A record with no person shows "Sample data".
 - **A changed name** shows on every record the next time that person uses the app.
 
 ## Sign-in screen

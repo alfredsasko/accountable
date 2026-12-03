@@ -1,8 +1,11 @@
 """The sample data.
 
-generate(now) builds it in memory, load() writes it, and reset() wipes the
-database and refills it. Every date counts back from now, and a fixed random
-seed means the same day always gives the same data.
+generate(now) builds it in memory and load() writes it. fill_if_empty() is
+`npm run seed`, and refill() is POST /api/test/reset, the only way to wipe the
+data. Every date counts back from now, and a fixed random seed means the same
+day always gives the same data. Made-up teammates (TEAM) add the records, change
+them and move the deals, so every page shows names and a history. They're only in
+the app's users table: they can't sign in.
 """
 
 import random
@@ -10,14 +13,13 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from itertools import pairwise
 
-from sqlalchemy import Column, Connection, Engine, Integer, MetaData, String, Table, delete, insert, inspect
+from sqlalchemy import Column, Connection, Integer, MetaData, String, Table, delete, func, insert, inspect, select
 
 from app.core import clock
-from app.core.db import create_tables
 from app.dashboard.periods import month_end, quarter_end, quarter_start
 from app.deals.stages import CLOSED_STAGES, OPEN_STAGES, STAGES, USUAL_PROBABILITY
 from app.seed import names
-from app.tables import activities, contacts, deals, organizations, stage_changes
+from app.tables import activities, changes, contacts, deals, organizations, stage_changes, users
 
 # SQLite's own table of id counters, so a reset starts ids from 1 again.
 _sqlite_sequence = Table("sqlite_sequence", MetaData(), Column("name", String), Column("seq", Integer))
@@ -27,6 +29,28 @@ WON, LOST = 70, 30
 OPEN_BY_STAGE = {"new": 13, "qualified": 11, "proposal": 9, "negotiation": 7}
 # The second deal in these stages has a probability set by hand.
 PROBABILITY_BY_HAND = {"qualified": 35, "proposal": 40, "negotiation": 90}
+
+
+@dataclass(frozen=True)
+class Teammate:
+    id: str
+    email: str
+    name: str
+
+
+# Made-up people, never in Supabase Auth. One has no display name, so the email
+# shows, as it does for a real account without one.
+TEAM = [
+    Teammate(id="00000000-0000-4000-8000-0000000000a1", email="riley.chen@example.com", name="Riley Chen"),
+    Teammate(id="00000000-0000-4000-8000-0000000000a2", email="morgan.adler@example.com", name="Morgan Adler"),
+    Teammate(id="00000000-0000-4000-8000-0000000000a3", email="nora.quinn@example.com", name="Nora Quinn"),
+    Teammate(id="00000000-0000-4000-8000-0000000000a4", email="ravi.shah@example.com", name="Ravi Shah"),
+    Teammate(id="00000000-0000-4000-8000-0000000000a5", email="tom.becker@example.com", name=""),
+]
+# How a record's edits are drawn: which fields one save changes.
+ORGANIZATION_EDITS = [["website"], ["notes"], ["industry"], ["website", "notes"]]
+CONTACT_EDITS = [["phone"], ["email"], ["job_title"], ["email", "phone"]]
+DEAL_EDITS = [["value"], ["close_date"], ["value", "close_date"], ["name"], ["main_contact_id"]]
 
 
 # ---------- Records, as rows of their tables ----------
@@ -42,6 +66,8 @@ class Organization:
     notes: str | None
     created_at: datetime = field(init=False)
     updated_at: datetime = field(init=False)
+    created_by: str = field(init=False)
+    updated_by: str = field(init=False)
 
 
 @dataclass
@@ -55,6 +81,8 @@ class Contact:
     status: str = field(init=False)
     created_at: datetime = field(init=False)
     updated_at: datetime = field(init=False)
+    created_by: str = field(init=False)
+    updated_by: str = field(init=False)
 
 
 @dataclass
@@ -70,6 +98,8 @@ class Deal:
     created_at: datetime
     updated_at: datetime
     position: int = field(init=False)
+    created_by: str = field(init=False)
+    updated_by: str = field(init=False)
 
 
 @dataclass
@@ -78,6 +108,19 @@ class StageChange:
     from_stage: str
     to_stage: str
     changed_at: datetime
+    id: int = field(init=False)
+    changed_by: str = field(init=False)
+
+
+@dataclass
+class Change:
+    """A save that changed a record, for its history."""
+
+    record_type: str
+    record_id: int
+    changed_at: datetime
+    changed_by: str
+    fields: str
     id: int = field(init=False)
 
 
@@ -93,6 +136,8 @@ class Activity:
     id: int = field(init=False)
     created_at: datetime = field(init=False)
     updated_at: datetime = field(init=False)
+    created_by: str = field(init=False)
+    updated_by: str = field(init=False)
 
 
 @dataclass
@@ -138,6 +183,8 @@ def _set_positions(all_deals: list[Deal]) -> None:
 class _Builder:
     def __init__(self, now: datetime, seed: int):
         self.rng = random.Random(seed)
+        # Who did what draws from its own sequence, so the records stay the same.
+        self.who = random.Random(seed + 1)
         self.now = now.astimezone(UTC).replace(microsecond=0)
         self.today = self.now.astimezone().date()
         # Events today happen no later than ten minutes before the hour, so the
@@ -149,19 +196,20 @@ class _Builder:
 
     # ---------- Random helpers ----------
 
-    def moment(self, day: date) -> datetime:
+    def moment(self, day: date, rng: random.Random | None = None) -> datetime:
         """A time during the working day, in UTC, never later than allowed."""
-        minutes = self.rng.randrange(8 * 60, 18 * 60, 5)
+        minutes = (rng or self.rng).randrange(8 * 60, 18 * 60, 5)
         local = datetime.combine(day, time(minutes // 60, minutes % 60)).astimezone()
         return min(local.astimezone(UTC), self.latest)
 
-    def between(self, first: datetime, last: datetime) -> datetime:
+    def between(self, first: datetime, last: datetime, rng: random.Random | None = None) -> datetime:
         """A working-day time from first to last."""
+        rng = rng or self.rng
         if last <= first:
             return first
         first_day, last_day = first.astimezone().date(), last.astimezone().date()
-        day = first_day + timedelta(days=self.rng.randrange((last_day - first_day).days + 1))
-        return min(max(self.moment(day), first), last)
+        day = first_day + timedelta(days=rng.randrange((last_day - first_day).days + 1))
+        return min(max(self.moment(day, rng), first), last)
 
     def rising_day(self) -> date:
         """A day from the start to today, more likely the more recent it is."""
@@ -185,12 +233,15 @@ class _Builder:
         self.set_statuses(all_contacts, all_deals)
         all_activities = self.activities(all_contacts, all_deals)
         self.set_created_times(orgs, all_contacts, all_deals, all_activities)
+        history = _Authors(self, orgs, all_contacts, all_deals, all_changes).run(all_activities)
         return {
+            "users": [{**asdict(t), "updated_at": self.latest} for t in TEAM],
             "organizations": [asdict(o) for o in orgs],
             "contacts": [asdict(c) for c in all_contacts],
             "deals": [asdict(d) for d in all_deals],
             "stage_changes": [asdict(c) for c in all_changes],
             "activities": [asdict(a) for a in all_activities],
+            "changes": [asdict(c) for c in history],
         }
 
     def contacts(self, orgs: list[Organization]) -> list[Contact]:
@@ -482,37 +533,178 @@ class _Builder:
         return result
 
 
+class _Authors:
+    """The recipe's last step: who added each record, who changed it and when, and
+    who moved each deal. Each organization has a teammate who looks after it, who
+    does most of the work on its contacts and deals."""
+
+    def __init__(
+        self,
+        builder: _Builder,
+        orgs: list[Organization],
+        all_contacts: list[Contact],
+        all_deals: list[Deal],
+        all_changes: list[StageChange],
+    ):
+        self.builder = builder
+        self.rng = builder.who
+        self.orgs = orgs
+        self.contacts = {c.id: c for c in all_contacts}
+        self.deals = {d.id: d for d in all_deals}
+        self.moves = sorted(all_changes, key=lambda c: c.id)  # numbered in time order
+        self.team = [t.id for t in TEAM]
+        self.log: list[Change] = []
+        self.won_over: set[int] = set()  # contacts who became customers by a won deal
+
+    def anyone(self) -> str:
+        return self.rng.choice(self.team)
+
+    def mostly(self, owner: str) -> str:
+        """Usually the owner, sometimes a teammate."""
+        return owner if self.rng.random() < 0.7 else self.rng.choice([t for t in self.team if t != owner])
+
+    def keep(self, kind: str, record_id: int, at: datetime, by: str, fields: list[str]) -> None:
+        self.log.append(
+            Change(record_type=kind, record_id=record_id, changed_at=at, changed_by=by, fields=",".join(fields))
+        )
+
+    def edits(self, kind: str, record: Organization | Contact | Deal, choices: list[list[str]], last: datetime) -> None:
+        """For about 4 records in 10, a save or two after the record was added, changing fields it has."""
+        possible = [fields for fields in choices if all(getattr(record, f) is not None for f in fields)]
+        first = record.created_at + timedelta(minutes=5)
+        if not possible or last <= first or self.rng.random() >= 0.4:
+            return
+        for _ in range(self.rng.choice([1, 1, 2])):
+            at = self.builder.between(first, last, self.rng)
+            self.keep(kind, record.id, at, self.mostly(record.created_by), self.rng.choice(possible))
+
+    def run(self, all_activities: list[Activity]) -> list[Change]:
+        latest = self.builder.latest
+        owners = {org.id: self.anyone() for org in self.orgs}
+        for org in self.orgs:
+            org.created_by = owners[org.id]
+            self.edits("organization", org, ORGANIZATION_EDITS, latest)
+        for contact in self.contacts.values():
+            org_id = contact.organization_id
+            contact.created_by = self.mostly(owners[org_id]) if org_id else self.anyone()
+        for deal in self.deals.values():
+            deal.created_by = self.mostly(owners[deal.organization_id])
+        self.stage_moves()
+        for contact in self.contacts.values():
+            self.contact_changes(contact, latest)
+        for deal in self.deals.values():
+            self.deal_changes(deal, latest)
+        for activity in all_activities:
+            subject = self.deals[activity.deal_id] if activity.deal_id else self.contacts[activity.contact_id or 0]
+            activity.created_by = activity.updated_by = self.mostly(subject.created_by)
+        return self.finish()
+
+    def stage_moves(self) -> None:
+        """Each move on the board, by the deal's teammate or another, and the main
+        contact who becomes a customer when a deal is won."""
+        for move in self.moves:
+            deal = self.deals[move.deal_id]
+            move.changed_by = self.mostly(deal.created_by)
+            fields = ["stage", "probability"] + (["close_date"] if move.to_stage in CLOSED_STAGES else [])
+            self.keep("deal", deal.id, move.changed_at, move.changed_by, fields)
+            contact_id = deal.main_contact_id
+            if move.to_stage == "won" and contact_id is not None and contact_id not in self.won_over:
+                self.won_over.add(contact_id)
+                self.keep("contact", contact_id, move.changed_at, move.changed_by, ["status"])
+
+    def contact_changes(self, contact: Contact, latest: datetime) -> None:
+        """A contact past Lead got there by a save, unless a won deal did it."""
+        if contact.status != "lead" and contact.id not in self.won_over:
+            at = self.builder.between(contact.created_at + timedelta(minutes=5), latest, self.rng)
+            self.keep("contact", contact.id, at, self.mostly(contact.created_by), ["status"])
+        self.edits("contact", contact, CONTACT_EDITS, latest)
+
+    def deal_changes(self, deal: Deal, latest: datetime) -> None:
+        """Edits while the deal is open, and a probability set by hand after its last move."""
+        open_deal = deal.stage in OPEN_STAGES
+        self.edits("deal", deal, DEAL_EDITS, latest if open_deal else deal.updated_at)
+        if open_deal and deal.probability != USUAL_PROBABILITY[deal.stage]:
+            at = self.builder.between(deal.updated_at + timedelta(minutes=5), latest, self.rng)
+            self.keep("deal", deal.id, at, self.mostly(deal.created_by), ["probability"])
+
+    def finish(self) -> list[Change]:
+        """Numbers the changes in time order, and sets each record's last change from them."""
+        self.log.sort(key=lambda c: (c.changed_at, c.record_type, c.record_id))
+        last: dict[tuple[str, int], Change] = {}
+        for n, change in enumerate(self.log, start=1):
+            change.id = n
+            last[(change.record_type, change.record_id)] = change
+        records: list[tuple[str, Organization | Contact | Deal]] = [
+            *(("organization", o) for o in self.orgs),
+            *(("contact", c) for c in self.contacts.values()),
+            *(("deal", d) for d in self.deals.values()),
+        ]
+        for kind, record in records:
+            change = last.get((kind, record.id))
+            record.updated_at = change.changed_at if change else record.created_at
+            record.updated_by = change.changed_by if change else record.created_by
+        return self.log
+
+
 def generate(now: datetime, seed: int = 42) -> dict[str, list[dict]]:
     """Builds the sample data in memory, counting back from now."""
     return _Builder(now, seed).build()
 
 
+RECORD_TABLES = (organizations, contacts, deals, stage_changes, activities, changes)
+
+
+def _add_team(conn: Connection, team: list[dict]) -> None:
+    """Adds the made-up teammates the users table doesn't have yet. A reset keeps them."""
+    known = set(conn.execute(select(users.c.id).where(users.c.id.in_([t["id"] for t in team]))).scalars())
+    missing = [t for t in team if t["id"] not in known]
+    if missing:
+        conn.execute(insert(users), missing)
+
+
 def load(conn: Connection, data: dict[str, list[dict]]) -> None:
     """Inserts the data, in the order the links need."""
-    for table in (organizations, contacts, deals, stage_changes, activities):
+    _add_team(conn, data["users"])
+    for table in RECORD_TABLES:
         rows = data[table.name]
         if rows:
             conn.execute(insert(table), rows)
+    if conn.dialect.name == "postgresql":
+        # The rows bring their own ids, which Postgres's id counters don't see, so
+        # the first new record would clash with id 1. Move each counter past the
+        # highest id.
+        for table in RECORD_TABLES:
+            highest = select(func.max(table.c.id)).scalar_subquery()
+            conn.execute(select(func.setval(func.pg_get_serial_sequence(table.name, "id"), highest)))
+
+
+def is_empty(conn: Connection) -> bool:
+    """True with no organizations, contacts, deals or activities."""
+    tables = (organizations, contacts, deals, activities)
+    return all(conn.execute(select(table.c.id).limit(1)).first() is None for table in tables)
 
 
 def wipe(conn: Connection) -> None:
     """Deletes every record and starts ids from 1 again."""
-    for table in (activities, stage_changes, deals, contacts, organizations):
+    for table in (changes, activities, stage_changes, deals, contacts, organizations):
         conn.execute(delete(table))
     if inspect(conn).has_table("sqlite_sequence"):
         conn.execute(delete(_sqlite_sequence))
 
 
-def refill(conn: Connection) -> dict[str, int]:
-    """Wipes the database and loads fresh sample data, in the caller's transaction."""
-    wipe(conn)
+def _load_sample(conn: Connection) -> dict[str, int]:
     data = generate(clock.now())
     load(conn, data)
     return {key: len(data[key]) for key in COUNTS}
 
 
-def reset(engine: Engine) -> dict[str, int]:
-    """Wipes the database and refills it. Run by `npm run seed`."""
-    create_tables(engine)
-    with engine.begin() as conn:
-        return refill(conn)
+def refill(conn: Connection) -> dict[str, int]:
+    """Wipes the database and loads fresh sample data, in the caller's transaction."""
+    wipe(conn)
+    return _load_sample(conn)
+
+
+def fill_if_empty(conn: Connection) -> dict[str, int] | None:
+    """Loads the sample data into an empty database, and returns the counts.
+    Changes nothing in a database with data, and returns None."""
+    return _load_sample(conn) if is_empty(conn) else None

@@ -1,3 +1,6 @@
+from tests.integration.conftest import JANE, SAM, who
+
+
 def test_six_columns_in_order_with_cards_in_position_order(api):
     org = api.org()
     for name in ["C", "B", "A"]:
@@ -49,3 +52,17 @@ def test_the_late_count(api):
     api.deal("No date", org["id"], stage="proposal")
     api.deal("Won long ago", org["id"], stage="won", close_date="2026-01-01")
     assert api.get("/pipeline")["summary"]["late"] == 2
+
+
+# ---------- Who last changed a moved deal ----------
+
+
+def test_a_move_to_another_stage_counts_as_the_persons_change(api):
+    contact = api.contact("Mara Okafor")
+    deal = api.deal("Fleet pilot", main_contact_id=contact["id"], stage="negotiation")
+    moved = api.as_person(SAM).move(deal["id"], "won")
+    assert moved["deal"]["updated_by"] == who(SAM)
+    assert moved["deal"]["created_by"] == who(JANE)
+    assert api.get(f"/contacts/{contact['id']}")["updated_by"] == who(SAM)
+    card = next(c for c in api.get("/pipeline")["columns"] if c["stage"] == "won")["deals"][0]
+    assert card["updated_by"] == who(SAM)

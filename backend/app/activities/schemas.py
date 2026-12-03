@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator
 
+from app.core.people import Person
 from app.core.schemas import Input, Model, Ref, UtcDateTime, not_null, required_text
 
 ActivityType = Literal["note", "call", "email"]
@@ -46,7 +47,9 @@ class ActivityOut(Model):
     contact: Ref | None
     deal: Ref | None
     created_at: UtcDateTime
+    created_by: Person | None
     updated_at: UtcDateTime
+    updated_by: Person | None
 
 
 class TimelineEntry(Model):
@@ -60,6 +63,9 @@ class TimelineEntry(Model):
     description: str | None = None
     follow_up_date: date | None = None
     follow_up_done: bool | None = None
+    # Who added the activity, or who made the stage change
+    created_by: Person | None = None
+    updated_by: Person | None = None
     # Stage changes
     from_stage: str | None = None
     to_stage: str | None = None

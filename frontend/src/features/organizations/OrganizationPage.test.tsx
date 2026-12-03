@@ -24,7 +24,9 @@ const DEAL: Deal = {
   days_late: null,
   set_by_hand: false,
   created_at: '2026-11-01T10:00:00Z',
+  created_by: null,
   updated_at: '2026-11-01T10:00:00Z',
+  updated_by: null,
 }
 
 const NORTHWIND: OrganizationDetail = {
@@ -38,7 +40,9 @@ const NORTHWIND: OrganizationDetail = {
   open_value: 20_000,
   won_value: 30_000,
   created_at: '2026-11-01T10:00:00Z',
+  created_by: null,
   updated_at: '2026-11-01T10:00:00Z',
+  updated_by: null,
   contacts: [
     { id: 10, name: 'Jane Park', status: 'customer', job_title: 'COO', email: 'jane@northwind.example' },
     { id: 11, name: 'Sam Lee', status: 'lead', job_title: null, email: null },
@@ -179,5 +183,20 @@ describe('OrganizationPage', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete organization' }))
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Couldn't delete. Try again."))
     expect(screen.getByTestId('location')).toHaveTextContent('/organizations/7')
+  })
+})
+
+describe('who added and changed the organization', () => {
+  it('shows a line under the header', async () => {
+    server({
+      ...NORTHWIND,
+      created_by: { id: 'u1', name: 'Jane Park' },
+      updated_at: '2026-12-01T10:00:00Z',
+      updated_by: { id: 'u2', name: 'Sam Lee' },
+    })
+    openPage()
+    expect(await screen.findByText(/^Added/)).toHaveTextContent(
+      'Added 2026-11-01 by Jane Park · Changed 2026-12-01 by Sam Lee',
+    )
   })
 })

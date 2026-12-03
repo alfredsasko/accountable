@@ -4,7 +4,7 @@ import { WifiOff } from 'lucide-react'
 import { onUnreachable } from '@/lib/api'
 import styles from './NoServerBanner.module.css'
 
-/** Shows when a call can't reach the server. Checks /api/meta every 5 seconds
+/** Shows when a call can't reach the server. Checks /api/health every 5 seconds
  *  and goes away by itself once the server answers. */
 export default function NoServerBanner() {
   const [down, setDown] = useState(false)
@@ -17,7 +17,7 @@ export default function NoServerBanner() {
     let stopped = false
     const check = async () => {
       try {
-        const response = await fetch('/api/meta')
+        const response = await fetch('/api/health')
         if (response.ok && !stopped) {
           setDown(false)
           await queryClient.resetQueries()
@@ -37,9 +37,7 @@ export default function NoServerBanner() {
   return (
     <div className={styles.banner} role="alert">
       <WifiOff size={18} aria-hidden="true" />
-      <span>
-        Can't reach Accountable. Check that <code>npm run dev</code> is still running, then refresh.
-      </span>
+      <span>Can't reach Accountable. Check your internet connection.</span>
     </div>
   )
 }

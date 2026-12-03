@@ -17,7 +17,7 @@ Part of the [Accountable spec](../spec.md). The deal record, stages and probabil
 | Close date | date | Optional while open: the expected date. Once the deal is won or lost, the actual date, and it's required |
 | Position | number | The deal's place in its pipeline column. Not shown |
 
-**Stage change.** The app records one each time a deal changes stage: the deal, the old stage, the new stage and when. Stage changes can't be edited. They don't record who made the change; the deal's "last changed by" shows who changed it most recently.
+**Stage change.** The app records one each time a deal changes stage: the deal, the old stage, the new stage, when, and who made it. Stage changes can't be edited. Stage changes from before people were recorded have nobody.
 
 ## Stages and probability
 
@@ -50,6 +50,7 @@ A deal is late when it's open (New to Negotiation) and its close date is before 
 - **Header:** the name, stage pill and "Late" if it applies, with Edit and Delete. Under it, who added it and who last changed it ([records.md](records.md#shared-record-rules)).
 - **Stage bar:** six steps, the current one filled. Clicking a step moves the deal there. "Mark won" and "Mark lost" sit beside it.
 - **Facts:** value, probability ("Set by hand" when it applies), expected revenue, close date, organization link and main contact link.
+- **History:** under the facts, every save that changed the deal and who made it, then who added it ([records.md](records.md#shared-record-rules)). A move on the board or the stage bar is a save like any other: "Changed stage and probability".
 - **Timeline:** with a "Log activity" box, the same as on the [contact page](contacts.md#contact-page).
 
 ## Stage change messages

@@ -1,3 +1,6 @@
+from tests.integration.conftest import JANE, SAM, who
+
+
 def test_create_read_and_update(api):
     org = api.org("  Halden Freight  ", website="haldenfreight.example", industry="Logistics", notes="Fleet of 40")
     assert org["name"] == "Halden Freight"
@@ -75,3 +78,28 @@ def test_the_delete_preview_matches_the_delete(api):
         assert api.get(f"/deals/{deal['id']}")["organization"] is None
     assert len(api.get("/contacts")) == 4
     assert len(api.get("/deals")) == 3
+
+
+# ---------- Who added and last changed it ----------
+
+
+def test_who_added_and_last_changed_it(api):
+    org = api.org("Halden Freight")
+    assert org["created_by"] == org["updated_by"] == who(JANE)
+    assert who(JANE) == {"id": JANE.id, "name": "Jane Park"}
+
+    edited = api.as_person(SAM).patch(f"/organizations/{org['id']}", {"industry": "Logistics"})
+    assert edited["created_by"] == who(JANE)
+    assert edited["updated_by"] == who(SAM)
+    assert api.get(f"/organizations/{org['id']}")["updated_by"] == who(SAM)
+    assert api.get("/organizations")[0]["updated_by"] == who(SAM)
+
+
+def test_deleting_it_counts_as_a_change_to_its_contacts_and_deals(api):
+    org = api.org("Halden Freight")
+    contact = api.contact("Mara Okafor", organization_id=org["id"])
+    deal = api.deal("Fleet pilot", org["id"])
+    api.as_person(SAM).delete(f"/organizations/{org['id']}")
+    assert api.get(f"/contacts/{contact['id']}")["updated_by"] == who(SAM)
+    assert api.get(f"/deals/{deal['id']}")["updated_by"] == who(SAM)
+    assert api.get(f"/deals/{deal['id']}")["created_by"] == who(JANE)

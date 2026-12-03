@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Response
 
+from app.core.auth import CurrentUser
 from app.core.db import Conn
 from app.deals import service
 from app.deals.schemas import Board, DealDeletePreview, DealIn, DealOut, DealPatch, DealSaved, MoveIn, MoveOut
@@ -18,18 +19,18 @@ def get_deal(deal_id: int, conn: Conn):
 
 
 @router.post("/deals", response_model=DealOut, status_code=201)
-def create_deal(data: DealIn, conn: Conn):
-    return service.create_deal(conn, data)
+def create_deal(data: DealIn, conn: Conn, user: CurrentUser):
+    return service.create_deal(conn, data, user.id)
 
 
 @router.patch("/deals/{deal_id}", response_model=DealSaved)
-def update_deal(deal_id: int, data: DealPatch, conn: Conn):
-    return service.update_deal(conn, deal_id, data)
+def update_deal(deal_id: int, data: DealPatch, conn: Conn, user: CurrentUser):
+    return service.update_deal(conn, deal_id, data, user.id)
 
 
 @router.post("/deals/{deal_id}/move", response_model=MoveOut)
-def move_deal(deal_id: int, data: MoveIn, conn: Conn):
-    return service.move_deal(conn, deal_id, data)
+def move_deal(deal_id: int, data: MoveIn, conn: Conn, user: CurrentUser):
+    return service.move_deal(conn, deal_id, data, user.id)
 
 
 @router.get("/deals/{deal_id}/delete-preview", response_model=DealDeletePreview)

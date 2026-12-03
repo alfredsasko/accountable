@@ -70,8 +70,8 @@ Every color is a token, defined once for each mode. Which mode shows is set by t
 
 - **Panels:** rounded (12px), with no outline and no shadow. White on the grey page, or dark teal on the dark page, is enough. Menus and dropdowns are the one exception, below.
 - **Cards:** 8px corners. A card lifts with a soft shadow only while it's dragged.
-- **Buttons and inputs:** 8px corners. Inputs are filled with the `page` color with no border, and show a 2px Sea Green ring when focused. The one exception is the search box in the top bar, which sits on the page itself, so it's filled with `panel`.
-- **Top bar:** no fill, border or shadow. It's the search box and the initials button on the page background ([app.md](app.md#app-shell)).
+- **Buttons and inputs:** 8px corners. Inputs are filled with the `page` color with no border, and show a 2px Sea Green ring when focused. The exceptions are the search boxes that sit on the page itself, so they're filled with `panel`: the one in the top bar, and the search in the page headers of Pipeline, Deals, Contacts and Organizations.
+- **Top bar:** no fill of its own, and no border or shadow. It's the search box and the initials button on the page background. Being sticky, its background is the page color, so the page scrolling under it stays hidden without the bar showing ([app.md](app.md#app-shell)).
 - **Menus and dropdowns,** the user menu and the search results included: `panel` with 12px corners and a soft shadow, since they float over the page. The highlighted row has a faint Sea Green tint.
 - **Spacing:** a 4/8/12/16/24/32px scale.
 - **Type sizes:**

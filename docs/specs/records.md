@@ -9,11 +9,23 @@ Each record's own fields are in its area file: [organizations.md](organizations.
 Organizations, contacts, deals and activities keep the time they were created and last updated, and who did each.
 
 - **Who added it:** the person signed in when the record was created. It never changes.
-- **Who last changed it:** the person whose save last changed the record. Changes the app makes as a result count as that person's, such as a contact who becomes a customer when someone wins their deal, or a deal moved on the board.
-- **Sample records** have no person, and show "Sample data" instead ([accounts.md](accounts.md#names-and-initials)).
+- **Who last changed it:** the person whose save last changed the record. Changes the app makes as a result count as that person's, such as a contact who becomes a customer when someone wins their deal, a deal moved on the board, or the contacts and deals left with no organization when it's deleted.
+- **A save that changes nothing** isn't a change: who last changed the record and when stay as they were, and its history gets no entry.
+- **Sample records** are added and changed by made-up teammates ([sample-data.md](sample-data.md)). A record with no person, from before people were recorded, shows "Sample data" instead.
 - **Names** are shown as set out in [accounts.md](accounts.md#names-and-initials).
 
-**On record pages.** Organization, contact and deal pages show a line under the header in 12px `ink-muted`: "Added 2026-11-19 by Jane Park · Changed 2026-12-01 by Sam Lee". The second part shows only when the record has been changed since it was added. Activities show who added them on their timeline entry ([contacts.md](contacts.md#contact-page)). The tables don't show who added a record.
+**On record pages.** Organization, contact and deal pages show a line under the header in 12px `ink-muted`: "Added 2026-11-19 by Jane Park · Changed 2026-12-01 by Sam Lee". The second part shows only when the record has been changed since it was added: its last change has a later time, or was made by someone else. Activities show who added them, and stage changes who made them, on their timeline entry ([contacts.md](contacts.md#contact-page)). The tables don't show who added a record.
+
+**History.** Organization, contact and deal pages have a History panel at the bottom of the left column. It lists every save that changed the record, newest first, then the record's adding as the last line:
+
+- each line: what happened, such as "Changed stage, probability and close date" or "Added", with the date and time and the person under it in 12px `ink-muted`: "2026-12-03 14:48 · Sam Lee"
+- the fields are named as the form names them, in the form's order, in lower case after "Changed"
+- one save is one line, however many fields it changed, including the changes it makes as a result, such as the probability and close date a new stage sets
+- a deal's place in its column isn't shown, so reordering a column adds nothing
+- the panel's corner shows the number of changes, such as "3 changes", or "No changes"
+- the lines have banded rows, like the timeline
+- a record's history is deleted with it
+- activities have no history panel. Their timeline entry shows who added them
 
 A record that links to something that doesn't exist, such as an organization that was never created, is refused.
 

@@ -1,0 +1,15 @@
+/* Sticky above the page. Its background is the page's own, so it reads as no fill,
+   while content scrolling under it stays hidden. */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s4);
+  margin: 0 -24px 4px;
+  padding: 0 24px;
+  background: var(--page);
+}

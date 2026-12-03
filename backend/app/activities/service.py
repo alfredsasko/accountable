@@ -7,6 +7,7 @@ from sqlalchemy import delete as sql_delete
 from app.activities.schemas import ActivityIn, ActivityOut, ActivityPatch, TimelineEntry
 from app.core import clock
 from app.core.errors import Invalid, NotFound
+from app.core.people import name_of, person, who, who_columns
 from app.core.schemas import Ref
 from app.tables import activities, contacts, deals, stage_changes
 
@@ -18,6 +19,7 @@ def _select():
         activities,
         contacts.c.name.label("contact_name"),
         deals.c.name.label("deal_name"),
+        *who_columns(activities),
     ).select_from(
         activities.outerjoin(contacts, activities.c.contact_id == contacts.c.id).outerjoin(
             deals, activities.c.deal_id == deals.c.id
@@ -37,6 +39,7 @@ def _out(row) -> ActivityOut:
         deal=Ref(id=row.deal_id, name=row.deal_name) if row.deal_id else None,
         created_at=row.created_at,
         updated_at=row.updated_at,
+        **who(row),
     )
 
 
@@ -54,7 +57,7 @@ def _exists(conn: Connection, table, record_id: int) -> bool:
 # ---------- Logging and editing ----------
 
 
-def create_activity(conn: Connection, data: ActivityIn) -> ActivityOut:
+def create_activity(conn: Connection, data: ActivityIn, by: str) -> ActivityOut:
     if (data.contact_id is None) == (data.deal_id is None):
         raise Invalid({"related": "Log the activity on one contact or one deal."})
     if data.contact_id is not None and not _exists(conn, contacts, data.contact_id):
@@ -67,12 +70,15 @@ def create_activity(conn: Connection, data: ActivityIn) -> ActivityOut:
     values = data.model_dump()
     values["occurred_at"] = data.occurred_at or now
     new_id = conn.execute(
-        insert(activities).values(**values, created_at=now, updated_at=now).returning(activities.c.id)
+        insert(activities)
+        .values(**values, created_at=now, created_by=by, updated_at=now, updated_by=by)
+        .returning(activities.c.id)
     ).scalar_one()
     return _get(conn, new_id)
 
 
-def update_activity(conn: Connection, activity_id: int, data: ActivityPatch) -> ActivityOut:
+def update_activity(conn: Connection, activity_id: int, data: ActivityPatch, by: str) -> ActivityOut:
+    """Edits an activity, or ticks its follow-up done. Either counts as a change by the person."""
     current = _get(conn, activity_id)
     values = data.sent()
     # Taking away the follow-up date also takes away "done".
@@ -84,7 +90,11 @@ def update_activity(conn: Connection, activity_id: int, data: ActivityPatch) -> 
     if values.get("follow_up_done") and follow_up_date is None:
         raise Invalid({"follow_up_done": DONE_NEEDS_DATE})
     if values:
-        conn.execute(update(activities).where(activities.c.id == activity_id).values(**values, updated_at=clock.now()))
+        conn.execute(
+            update(activities)
+            .where(activities.c.id == activity_id)
+            .values(**values, updated_at=clock.now(), updated_by=by)
+        )
     return _get(conn, activity_id)
 
 
@@ -127,12 +137,14 @@ def _activity_entry(row) -> TimelineEntry:
         follow_up_done=row.follow_up_done,
         deal=Ref(id=row.deal_id, name=row.deal_name) if row.deal_id else None,
         contact=Ref(id=row.contact_id, name=row.contact_name) if row.contact_id else None,
+        **who(row),
     )
 
 
 def _stage_change_select():
     return select(
         stage_changes,
+        name_of(stage_changes.c.changed_by).label("changed_by_name"),
         deals.c.name.label("deal_name"),
         deals.c.main_contact_id,
         contacts.c.name.label("contact_name"),
@@ -150,6 +162,7 @@ def _stage_change_entry(row) -> TimelineEntry:
         at=row.changed_at,
         from_stage=row.from_stage,
         to_stage=row.to_stage,
+        created_by=person(row.changed_by, row.changed_by_name),
         deal=Ref(id=row.deal_id, name=row.deal_name),
         contact=Ref(id=row.main_contact_id, name=row.contact_name) if row.main_contact_id else None,
     )

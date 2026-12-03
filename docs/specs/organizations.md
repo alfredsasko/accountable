@@ -17,6 +17,6 @@ Which records have a timeline is in [activities.md](activities.md#timelines).
 
 - **Header:** the name, industry, website link and notes, with Edit and Delete. Under it, who added it and who last changed it ([records.md](records.md#shared-record-rules)).
 - **Totals:** open pipeline, and value won to date.
-- **Contacts:** name, status, job title and email.
+- **Contacts:** name, status, job title and email. Under them, the organization's history ([records.md](records.md#shared-record-rules)).
 - **Deals:** name, stage, value and close date.
 - **Links:** every contact and deal opens its own page.

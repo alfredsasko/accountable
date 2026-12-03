@@ -8,7 +8,9 @@ import pytest
 
 from app.dashboard.periods import month_end, quarter_end, quarter_start
 from app.deals.stages import OPEN_STAGES, USUAL_PROBABILITY, is_late
-from app.seed.generate import generate
+from app.history.service import SHOWN
+from app.seed.generate import TEAM, generate
+from app.testing import PEOPLE
 
 DATES = [
     "2026-11-19",
@@ -188,3 +190,70 @@ def test_the_same_date_gives_the_same_data():
     assert generate(at("2026-11-19")) == generate(at("2026-11-19"))
     # Within the same hour, too, so the end-to-end tests see the same data
     assert generate(at("2026-11-19", 14, 30)) == generate(at("2026-11-19", 14, 58))
+
+
+def test_the_made_up_teammates_add_and_change_every_record(case):
+    _, _, data = case
+    team = {t.id for t in TEAM}
+    assert {u["id"] for u in data["users"]} == team
+    assert all(u["email"].endswith("@example.com") for u in data["users"])
+    assert team.isdisjoint(p.id for p in PEOPLE)  # not the test sign-in's people
+    authors = Counter()
+    for table in ("organizations", "contacts", "deals", "activities"):
+        for row in data[table]:
+            assert row["created_by"] in team and row["updated_by"] in team, table
+            authors[row["created_by"]] += 1
+    assert set(authors) == team
+    assert all(change["changed_by"] in team for change in data["stage_changes"])
+    assert all(change["changed_by"] in team for change in data["changes"])
+
+
+def test_each_records_last_change_is_the_newest_in_its_history(case):
+    now, _, data = case
+    newest: dict[tuple[str, int], dict] = {}
+    for change in sorted(data["changes"], key=lambda c: c["id"]):
+        assert set(change["fields"].split(",")) <= set(SHOWN[change["record_type"]])
+        newest[(change["record_type"], change["record_id"])] = change
+    for kind, table in (("organization", "organizations"), ("contact", "contacts"), ("deal", "deals")):
+        for row in data[table]:
+            change = newest.get((kind, row["id"]))
+            if change is None:
+                assert (row["updated_at"], row["updated_by"]) == (row["created_at"], row["created_by"])
+            else:
+                assert row["created_at"] < change["changed_at"] <= now
+                assert (row["updated_at"], row["updated_by"]) == (change["changed_at"], change["changed_by"])
+    assert [c["id"] for c in data["changes"]] == list(range(1, len(data["changes"]) + 1))
+    assert data["changes"] == sorted(data["changes"], key=lambda c: c["changed_at"])
+
+
+def test_every_move_on_the_board_is_in_the_deals_history_by_the_same_person(case):
+    _, _, data = case
+    history = {
+        (c["record_type"], c["record_id"], c["changed_at"], c["changed_by"], c["fields"]) for c in data["changes"]
+    }
+    for move in data["stage_changes"]:
+        fields = "stage,probability,close_date" if move["to_stage"] in ("won", "lost") else "stage,probability"
+        assert ("deal", move["deal_id"], move["changed_at"], move["changed_by"], fields) in history
+
+
+def test_won_deals_main_contacts_became_customers_in_their_history(case):
+    _, _, data = case
+    status_changes = {
+        c["record_id"] for c in data["changes"] if c["record_type"] == "contact" and c["fields"] == "status"
+    }
+    won_over = {d["main_contact_id"] for d in data["deals"] if d["stage"] == "won" and d["main_contact_id"]}
+    past_lead = {c["id"] for c in data["contacts"] if c["status"] != "lead"}
+    assert won_over <= past_lead == status_changes
+
+
+def test_a_probability_set_by_hand_comes_after_the_deals_last_move(case):
+    _, _, data = case
+    for deal in data["deals"]:
+        if deal["stage"] in OPEN_STAGES and deal["probability"] != USUAL_PROBABILITY[deal["stage"]]:
+            moves = [m["changed_at"] for m in data["stage_changes"] if m["deal_id"] == deal["id"]]
+            by_hand = [
+                c["changed_at"]
+                for c in data["changes"]
+                if (c["record_type"], c["record_id"], c["fields"]) == ("deal", deal["id"], "probability")
+            ]
+            assert by_hand and max(by_hand) > max(moves, default=deal["created_at"])

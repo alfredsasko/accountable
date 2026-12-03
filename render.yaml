@@ -1,0 +1,23 @@
+# Accountable on Render's free plan: one web service that serves the built
+# frontend and the API. The app runs the database migrations as it starts, before
+# it answers. The three settings are entered in Render's dashboard, never here.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    # Python comes from .python-version. uv installs the backend's packages into
+    # .venv, and npm builds the frontend into frontend/dist, which FastAPI serves.
+    # The frontend's build tools are dev packages, so they're included.
+    buildCommand: pip install uv && uv sync --frozen --no-dev && npm ci --include=dev && npm run build --workspace frontend
+    startCommand: .venv/bin/uvicorn --factory app.main:create_app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

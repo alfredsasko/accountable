@@ -1,16 +1,19 @@
 import { act, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App, { AppRoutes } from '@/app/App'
 import { makeQueryClient } from '@/app/queryClient'
 import { renderWithApp } from '@/test/render'
+import { saveTestSession } from '@/test/session'
 
 beforeEach(() => {
-  // No server in these tests: calls never answer.
+  // Signed in, in test mode. Otherwise no server: calls never answer.
+  saveTestSession()
   vi.stubGlobal(
     'fetch',
-    vi.fn(() => new Promise(() => {})),
+    vi.fn((url: string) =>
+      url === '/api/config' ? Promise.resolve(new Response(JSON.stringify({ mode: 'test' }))) : new Promise(() => {}),
+    ),
   )
 })
 afterEach(() => {
@@ -40,9 +43,9 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Dashboard' })).not.toHaveAttribute('aria-current')
   })
 
-  it('opens on the dashboard, and shows messages', async () => {
+  it('opens on the dashboard once signed in, and shows messages', async () => {
     render(<App client={makeQueryClient()} />)
-    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
+    expect(await screen.findByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page')
     act(() => {
       toast('Acme renewal deleted.')
     })
@@ -50,24 +53,18 @@ describe('App', () => {
   })
 })
 
-describe('dark mode across the app', () => {
+describe('the top bar', () => {
   it.each(['/', '/pipeline', '/deals', '/deals/12', '/contacts', '/contacts/3', '/organizations', '/organizations/5'])(
-    'has the toggle in the rail, apart from the page links, on %s',
-    (path) => {
-      renderWithApp(<AppRoutes />, { path })
-      const rail = screen.getByRole('complementary')
-      const toggle = within(rail).getByRole('button', { name: 'Switch to dark mode' })
-      expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('button')).toBeNull()
-      expect(toggle).toBeVisible()
+    'is above the page on %s, with the search and the user menu, and the rail has no toggle',
+    async (path) => {
+      window.history.pushState({}, '', path)
+      render(<App client={makeQueryClient()} />)
+      const main = await screen.findByRole('main')
+      expect(within(main).getByRole('combobox', { name: 'Search' })).toBeInTheDocument()
+      expect(within(main).getByRole('button', { name: 'Account menu for Jane Park' })).toHaveTextContent('JP')
+      expect(within(screen.getByRole('complementary')).queryByRole('button')).toBeNull()
+      expect(window.location.pathname).toBe(path)
+      window.history.pushState({}, '', '/')
     },
   )
-
-  it('stays dark when moving from the dashboard to the pipeline', async () => {
-    renderWithApp(<AppRoutes />)
-    await userEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }))
-    await userEvent.click(screen.getByRole('link', { name: 'Pipeline' }))
-    expect(screen.getByTestId('location')).toHaveTextContent('/pipeline')
-    expect(document.documentElement).toHaveAttribute('data-mode', 'dark')
-    expect(screen.getByRole('button', { name: 'Switch to light mode' })).toBeInTheDocument()
-  })
 })

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, api, isUnreachable } from '@/lib/api'
+import { ApiError, api, isUnreachable, onSignedOut, setAccessTokenSource } from '@/lib/api'
 
 function respond(status: number, body: unknown, headers: Record<string, string> = {}) {
   vi.stubGlobal(
@@ -8,7 +8,12 @@ function respond(status: number, body: unknown, headers: Record<string, string> 
   )
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  setAccessTokenSource(async () => null)
+})
+
+const sentHeaders = () => new Headers(vi.mocked(fetch).mock.calls[0][1]?.headers)
 
 async function failure(call: Promise<unknown>): Promise<ApiError> {
   try {
@@ -71,5 +76,31 @@ describe('api', () => {
   it('returns nothing for a 204', async () => {
     respond(204, null)
     await expect(api.delete('/deals/1')).resolves.toBeUndefined()
+  })
+
+  it("sends the session's token", async () => {
+    setAccessTokenSource(async () => 'jane-token')
+    respond(200, {})
+    await api.get('/meta')
+    expect(sentHeaders().get('Authorization')).toBe('Bearer jane-token')
+  })
+
+  it('sends no token without a session', async () => {
+    respond(200, {})
+    await api.get('/meta')
+    expect(sentHeaders().has('Authorization')).toBe(false)
+  })
+
+  it('tells the signed-out listener about a 401', async () => {
+    const listener = vi.fn()
+    const stop = onSignedOut(listener)
+    respond(401, { detail: 'Not signed in' })
+    const error = await failure(api.get('/deals'))
+    expect(error.status).toBe(401)
+    expect(listener).toHaveBeenCalledTimes(1)
+    stop()
+    respond(404, { detail: 'Deal not found' })
+    await failure(api.get('/deals/9'))
+    expect(listener).toHaveBeenCalledTimes(1)
   })
 })

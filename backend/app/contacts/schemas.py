@@ -1,5 +1,6 @@
 from typing import Annotated, Literal
 
+from app.core.people import Person, who
 from app.core.schemas import (
     Email,
     Input,
@@ -43,10 +44,13 @@ class ContactOut(Model):
     organization: Ref | None
     status: Status
     created_at: UtcDateTime
+    created_by: Person | None
     updated_at: UtcDateTime
+    updated_by: Person | None
 
     @classmethod
     def from_row(cls, row) -> "ContactOut":
+        """Builds a contact from a row of the contacts service's select, with who_columns()."""
         return cls(
             id=row.id,
             name=row.name,
@@ -57,6 +61,7 @@ class ContactOut(Model):
             status=row.status,
             created_at=row.created_at,
             updated_at=row.updated_at,
+            **who(row),
         )
 
 

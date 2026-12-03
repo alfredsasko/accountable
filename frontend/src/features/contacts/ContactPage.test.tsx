@@ -29,7 +29,9 @@ const DEAL: Deal = {
   days_late: null,
   set_by_hand: false,
   created_at: '2026-11-01T10:00:00Z',
+  created_by: null,
   updated_at: '2026-11-01T10:00:00Z',
+  updated_by: null,
 }
 
 const JANE: ContactDetail = {
@@ -41,7 +43,9 @@ const JANE: ContactDetail = {
   organization: { id: 7, name: 'Acme' },
   status: 'customer',
   created_at: '2026-11-01T10:00:00Z',
+  created_by: null,
   updated_at: '2026-11-01T10:00:00Z',
+  updated_by: null,
   deals: [DEAL],
 }
 
@@ -168,5 +172,12 @@ describe('ContactPage', () => {
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/contacts'))
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/contacts/1')).toBe(true)
     expect(toast).toHaveBeenCalledWith('Jane Park deleted.')
+  })
+})
+
+describe('who added and changed the contact', () => {
+  it('shows "Sample data" under the header of a sample contact', async () => {
+    setup(JANE)
+    expect(await screen.findByText(/^Added/)).toHaveTextContent(/^Added 2026-11-01 by Sample data$/)
   })
 })

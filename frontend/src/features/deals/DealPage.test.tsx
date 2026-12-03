@@ -23,7 +23,9 @@ const DEAL: Deal = {
   days_late: 5,
   set_by_hand: true,
   created_at: '2026-11-01T10:00:00Z',
+  created_by: null,
   updated_at: '2026-11-01T10:00:00Z',
+  updated_by: null,
 }
 
 const BARE: Deal = {
@@ -151,5 +153,14 @@ describe('DealPage', () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Couldn't delete. Try again."))
     expect(screen.getByTestId('location')).toHaveTextContent('/deals/5')
     expect(screen.getByRole('dialog', { name: 'Delete deal' })).toBeInTheDocument()
+  })
+})
+
+describe('who added and changed the deal', () => {
+  it('shows a line under the header', async () => {
+    const alex = { id: 'u3', name: 'alex.morgan@example.com' }
+    server({ ...DEAL, created_by: alex, updated_by: alex })
+    openPage()
+    expect(await screen.findByText(/^Added/)).toHaveTextContent(/^Added 2026-11-01 by alex.morgan@example.com$/)
   })
 })

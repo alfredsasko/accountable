@@ -1,8 +1,8 @@
 import { Link, Outlet, useMatch } from 'react-router'
 import { Tooltip } from 'radix-ui'
 import { Briefcase, Building2, LayoutDashboard, SquareKanban, Users, type LucideIcon } from 'lucide-react'
-import ModeToggle from '@/app/ModeToggle'
 import NoServerBanner from '@/app/NoServerBanner'
+import TopBar from '@/app/TopBar'
 import styles from './Shell.module.css'
 
 type NavItem = { to: string; label: string; icon: LucideIcon; fullName?: string }
@@ -59,10 +59,10 @@ export default function Shell() {
                 <NavItemLink key={item.to} item={item} />
               ))}
             </nav>
-            <ModeToggle />
           </div>
         </aside>
         <main className={styles.main}>
+          <TopBar />
           <NoServerBanner />
           <Outlet />
         </main>

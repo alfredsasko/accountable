@@ -1,3 +1,6 @@
+from tests.integration.conftest import ALEX, JANE, SAM, who
+
+
 def test_create_read_and_update(api):
     org = api.org("Ostara Health")
     contact = api.contact(
@@ -81,3 +84,27 @@ def test_the_delete_preview_matches_the_delete(api):
     # The contact's own activities are deleted.
     for activity in own:
         assert api.client.patch(f"/api/activities/{activity['id']}", json={"description": "x"}).status_code == 404
+
+
+# ---------- Who added and last changed it ----------
+
+
+def test_who_added_and_last_changed_it(api):
+    contact = api.contact("Mara Okafor")
+    assert contact["created_by"] == contact["updated_by"] == who(JANE)
+    edited = api.as_person(SAM).patch(f"/contacts/{contact['id']}", {"status": "qualified"})
+    assert edited["created_by"] == who(JANE)
+    assert edited["updated_by"] == who(SAM)
+    assert api.get("/contacts")[0]["updated_by"] == who(SAM)
+
+
+def test_with_no_display_name_the_email_shows(api):
+    contact = api.as_person(ALEX).contact("Mara Okafor")
+    assert contact["created_by"] == {"id": ALEX.id, "name": "alex.morgan@example.com"}
+
+
+def test_deleting_it_counts_as_a_change_to_its_deals(api):
+    contact = api.contact("Mara Okafor")
+    deal = api.deal("Fleet pilot", main_contact_id=contact["id"])
+    api.as_person(SAM).delete(f"/contacts/{contact['id']}")
+    assert api.get(f"/deals/{deal['id']}")["updated_by"] == who(SAM)

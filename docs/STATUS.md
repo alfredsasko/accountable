@@ -125,6 +125,41 @@
 - **Follows the intent strictly.** Proposals beyond it (a separate development Supabase, the team's time zone on Render, who made each stage change, accent-blind search, refetch on returning to the tab, System as the starting theme) were declined by the person. The theme still starts as Light. Two details the intent needs but doesn't spell out: `npm run dev:test`, so ui-check can run without Supabase, and `GET /api/config`, so the browser gets the settings from `.env`.
 
 - **Plan: written.** `docs/changes/multi-user/plan.md` has the files that change in eight parts (each file in one part, so each part can go to its own agent), three phases (sign-in and the database, then search, then the user menu), the risks, and the unit, integration and end-to-end tests. It makes the case for four new dependencies: `psycopg`, `pyjwt`, `alembic` and `@supabase/auth-js`. It adds `POST /api/test/sign-in` with three made-up people, and moves the initials tests from pytest to Vitest; `technical.md` and `development.md` are updated when those are built. No code changed.
+- **Build: phase 1 done (sign-in and the database).**
+  - Backend: settings with no prefix (missing ones named on start), Postgres and SQLite through one engine, Alembic migration `0001_initial` run on start, the `users` table and `created_by` and `updated_by` on every record, set by every write and its side effects. Every route except `/health` and `/config` needs a token: Supabase's (ES256 or RS256, keys fetched once and cached) or, in test mode only, a test key. `POST /api/test/sign-in` has Jane Park, Sam Lee and Alex Morgan. FastAPI serves the built frontend. `npm run seed` only fills an empty database.
+  - Frontend: the sign-in screen, the session (auth-js, or the test client), the token on every request, a 401 ending the session with "You've been signed out. Sign in again.", and "Added ... by ... · Changed ... by ..." on record pages and activities.
+  - `npm run dev:test` and `npm run start`, `.env.example` and `render.yaml`. Checked by hand: the built app served from FastAPI in test mode, and the missing settings named.
+- **Build: phase 2 done (search).** `GET /api/search` and the top bar's search box: part of a name in any case (also beyond A to Z), names starting with the text first, 5 of each kind, the arrows, Enter, Escape twice and `/`.
+- **Build: phase 3 done (user menu).** The initials button and its menu: name and email, Light, Dark and System (follows the device as it changes, no flash on load), and Sign out. The rail's toggle is gone. `menu.spec.ts` replaces `mode.spec.ts` and keeps its dark-color checks. ui-check and `AGENTS.md` now use `npm run dev:test`.
+- **ui-check:** every page in light and dark, the sign-in screen, the top bar, the search results and the open menu. Nothing broken or off-brand, no console errors. It flagged two spec lines that didn't match the build, and the spec was corrected (see below).
+- **Tests:** `npm run check` passes: 281 backend tests, 320 Vitest tests and 64 end-to-end tests. It passes in a clean copy with no `.env`, and again with made-up Supabase settings, so the checks never reach Supabase. The slowest backend test takes 1.5 s, and pytest takes 17 s on its own.
+- **Changed after the plan was agreed** (all in plan.md section 5, with the spec files updated):
+  - Row level security is switched on for every table on Postgres. Supabase's Data API would otherwise let anyone with the publishable key, which every browser has, read and change the data.
+  - `NoServerBanner` checks `/api/health`, because `/api/meta` now needs a sign-in.
+  - `npm run start` uses port 8000, because `$PORT` doesn't work on Windows.
+  - "Changed" on the added line also shows a change by someone else within the same second.
+  - The top bar's background is the page color, so content scrolling under it stays hidden. The page-header search boxes are filled with `panel`, as they have been since the MVP. ui-check flagged both against the spec's wording, so `app.md` and `design.md` now describe them.
+  - A pipeline end-to-end test now waits for the board before reading it. It failed once in the clean copy, because loading the data now waits for the sign-in check.
+- **Fixed: the first `npm start` against Supabase stopped with a 150-line traceback.** The cause was in `.env`: Supabase refused the password in `DATABASE_URL` ("password authentication failed for user postgres"). The app and `npm run seed` now connect once before anything else, and a database they can't reach stops them with one message: the database's reason, and what to check in `DATABASE_URL`. Postgres connections give up after 10 seconds. Three tests added. The setting itself is for the person to correct.
+- **Hand check against Supabase (2026-12-03):** the wrong password came from a `DATABASE_URL` left in the person's shell, which won over `.env`. With it unset, `npm start` connected through the session pooler, ran migration `0001` and served the built app at http://localhost:8000:
+  - `/api/health` answers "ok", `/api/config` gives Supabase mode, an API call with no sign-in gets a 401, and `/deals/12` serves the app.
+  - Supabase signs with an ES256 key (JWT signing keys, not the old shared secret), as the token check needs.
+  - A real account signed in, and the backend saved it in `users`. The account has no display name (its metadata holds only `email_verified`), so the email shows, as the spec says. Which metadata field the dashboard's display name writes to is still to check.
+  - All seven tables have row level security on with no policies. Supabase's advisor lists that as information only, which is intended. It also warns that leaked password protection is off in Supabase Auth, a dashboard setting for the person.
+  - The data tables were empty, so there was nothing to check past signing in and the theme.
+- **`.env` now wins over the shell (2026-12-03):** a change after the plan, at the person's request, so plain `npm start` works with a stale `DATABASE_URL` in the shell. Test mode never reads `.env`. Five new tests in `tests/unit/test_config.py`. Recorded in `plan.md`, `development.md`, `deployment.md` and `.env.example`. The same `npm run check` showed the user menu's keyboard test failing about once in 20 runs (two arrow keys pressed before Radix had moved the focus). It now waits for each move, and passed 100 runs in a row. Full check: 673 tests pass.
+- **Sample data in Supabase (2026-12-03):** at the person's request, `npm run seed` (with the stale shell setting still there) loaded 25 organizations, 80 contacts, 140 deals and 350 activities. Plain `npm start` then connected, answered "ok" on `/api/health` and refused `/api/deals` without a sign-in.
+- **History of changes, and who made each stage change (2026-12-03):** a change after the plan, at the person's request: at the hand check they couldn't see who had edited records, and wanted success criterion 3 to cover who changed each record, with its history, on organizations, contacts, deals and the pipeline. Recorded in `plan.md` (section 5), `intent.md` (the names decision and criterion 3), `spec.md`, `records.md`, `deals.md`, `contacts.md`, `organizations.md`, `accounts.md`, `sample-data.md`, `technical.md`, `deployment.md` and `development.md`.
+  - Migration `0002_history`: `stage_changes.changed_by`, and a `changes` table with one row per save that changed an organization, contact or deal (who, when, which fields), with row level security on.
+  - `app/history/` keeps the rows in the same transaction as each save, including what a save changes as a result, and serves `GET /{organizations,contacts,deals}/{id}/history`. A save that changes no value is no longer a change.
+  - A History panel at the bottom of the left column on each record page ("Changed stage and probability" over "2026-12-03 14:48 · Sam Lee", then "Added"). Timeline stage changes name who made them.
+  - The sample data is now by five made-up teammates, only in the app's `users` table (never in Supabase Auth), instead of "Sample data". Their random sequence is separate, so the records are unchanged.
+  - Tests: 13 new integration tests of the history, 5 new sample-data unit tests on every awkward date (replacing the "no author" ones), 10 Vitest tests (wording, panel, timeline names), and end-to-end checks of the history after edits as two people, a no-change save, a contact's edit, the sample teammates, and a board move as Sam Lee. `npm run check`: 727 tests pass (330 pytest, 331 Vitest, 66 Playwright).
+  - Supabase, at the person's request: migrated to `0002` (the Postgres path ran for the first time here), emptied (sample data and the person's 4 deal edits) and reloaded: 25 organizations, 80 contacts, 140 deals, 350 activities, 409 moves all with a person, 610 history rows, 5 teammates beside the person's account. Row level security is on for `changes`. `npm start` serves it, and the history route refuses a request without a sign-in.
+- **Still to do, by the person:**
+  - Try the app on the team's data with `npm start`: the History panels, and who moved each deal on its timeline.
+  - Check a display name set in Supabase (Authentication > Users) shows in the app after signing in again.
+  - The first deploy to Render.
 
 ## Ideas for later
 
@@ -138,12 +173,14 @@
 
 ## How to run it
 
-**One-time setup:** install Node.js (24 or later), [uv](https://docs.astral.sh/uv/) and [gitleaks](https://github.com/gitleaks/gitleaks), then run `npm install` in this folder. uv installs Python 3.12 and the backend's packages by itself the first time.
+**One-time setup:** install Node.js (24 or later), [uv](https://docs.astral.sh/uv/) and [gitleaks](https://github.com/gitleaks/gitleaks), then run `npm install` in this folder. uv installs Python 3.12 and the backend's packages by itself the first time. Copy `.env.example` to `.env` and fill in the three Supabase settings. Only `npm run dev`, `npm run start` and `npm run seed` need them.
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Starts the API (port 8000) and the app (port 5173), and opens the dashboard in the browser. If no browser opens, go to http://localhost:5173. Ctrl+C stops both |
-| `npm run seed` | Wipes `data/accountable.db` and refills it with fresh sample data. A new database fills itself on first start |
+| `npm run dev` | Starts the API (port 8000) and the app (port 5173) against the team's Supabase, and opens the browser at http://localhost:5173. Ctrl+C stops both |
+| `npm run dev:test` | The same in test mode: a fresh local SQLite file of sample data (`data/dev-test.db`) and the test sign-in (`jane.park@example.com`, password `test-password`). No settings or internet needed |
+| `npm run start` | Builds the frontend and serves it with the API from one server at http://localhost:8000, the way Render does |
+| `npm run seed` | Fills the database in `DATABASE_URL` with sample data, only if it's empty. Refuses otherwise |
 | `npm test` | Runs pytest, Vitest and Playwright (Google Chrome) at the same time, all three even if one fails, and ends with tables of durations, exit codes, test counts and coverage. Playwright runs 4 workers, each with its own servers (ports 8010 and 5183 plus the worker's number) and database (`data/e2e-<n>.db`), so they don't touch your data and can run while `npm run dev` is running |
 | `npm run check` | Prettier, ESLint, ruff, tsc, ty and gitleaks at the same time, then `npm test` with at least 80% unit test coverage. Ends with the test tables and a table of the checks |
 | `npm run check:quick` | The same without the end-to-end tests |

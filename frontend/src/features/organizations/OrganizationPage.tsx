@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import NotFound from '@/components/NotFound'
 import Panel from '@/components/Panel'
+import AddedLine from '@/components/AddedLine'
 import RecordHeader, { Detail } from '@/components/RecordHeader'
 import Skeleton, { Loading, SkeletonPanel } from '@/components/Skeleton'
 import { ApiError } from '@/lib/api'
@@ -11,6 +12,7 @@ import StagePill from '@/features/deals/StagePill'
 import { useOrganization } from '@/features/organizations/api'
 import OrganizationForm from '@/features/organizations/OrganizationForm'
 import DeleteOrganization from '@/features/organizations/DeleteOrganization'
+import History from '@/features/history/History'
 import styles from '@/components/RecordPage.module.css'
 
 export default function OrganizationPage() {
@@ -60,6 +62,7 @@ export default function OrganizationPage() {
           </>
         }
         notes={o.notes}
+        added={<AddedLine record={o} />}
         onEdit={() => setEditing(true)}
         onDelete={() => setDeleting(true)}
       />
@@ -80,25 +83,28 @@ export default function OrganizationPage() {
         </Panel>
       </div>
       <div className={styles.columns}>
-        <Panel title="Contacts" aside={count(o.contacts.length, 'contact')}>
-          {o.contacts.length ? (
-            <ul className={styles.list} aria-label="Contacts">
-              {o.contacts.map((c) => (
-                <li key={c.id} className={styles.item} style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
-                  <div style={{ minWidth: 0 }}>
-                    <Link to={`/contacts/${c.id}`} className={styles.itemName} style={{ display: 'block' }}>
-                      {c.name}
-                    </Link>
-                    <div className={styles.itemSub}>{[c.job_title, c.email].filter(Boolean).join(' · ') || ' '}</div>
-                  </div>
-                  <StatusPill status={c.status} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className={styles.empty}>No contacts yet.</p>
-          )}
-        </Panel>
+        <div className={styles.stack}>
+          <Panel title="Contacts" aside={count(o.contacts.length, 'contact')}>
+            {o.contacts.length ? (
+              <ul className={styles.list} aria-label="Contacts">
+                {o.contacts.map((c) => (
+                  <li key={c.id} className={styles.item} style={{ gridTemplateColumns: 'minmax(0, 1fr) auto' }}>
+                    <div style={{ minWidth: 0 }}>
+                      <Link to={`/contacts/${c.id}`} className={styles.itemName} style={{ display: 'block' }}>
+                        {c.name}
+                      </Link>
+                      <div className={styles.itemSub}>{[c.job_title, c.email].filter(Boolean).join(' · ') || ' '}</div>
+                    </div>
+                    <StatusPill status={c.status} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={styles.empty}>No contacts yet.</p>
+            )}
+          </Panel>
+          <History kind="organization" id={o.id} enabled={!deleted} />
+        </div>
         <Panel title="Deals" aside={count(o.deals.length, 'deal')}>
           {o.deals.length ? (
             <ul className={styles.list} aria-label="Deals">

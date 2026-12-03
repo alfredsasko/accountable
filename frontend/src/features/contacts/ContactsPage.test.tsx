@@ -23,7 +23,9 @@ function contact(id: number, name: string, extra: Partial<Contact> = {}): Contac
     organization: null,
     status: 'lead',
     created_at: '2026-11-01T10:00:00Z',
+    created_by: null,
     updated_at: '2026-11-01T10:00:00Z',
+    updated_by: null,
     ...extra,
   }
 }

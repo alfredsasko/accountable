@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import NotFound from '@/components/NotFound'
 import Panel from '@/components/Panel'
+import AddedLine from '@/components/AddedLine'
 import RecordHeader, { Detail } from '@/components/RecordHeader'
 import Skeleton, { Loading, SkeletonPanel } from '@/components/Skeleton'
 import { ApiError } from '@/lib/api'
@@ -14,6 +15,7 @@ import ContactForm from '@/features/contacts/ContactForm'
 import DeleteContact from '@/features/contacts/DeleteContact'
 import StatusPill from '@/features/contacts/StatusPill'
 import StagePill from '@/features/deals/StagePill'
+import History from '@/features/history/History'
 import styles from '@/components/RecordPage.module.css'
 
 export default function ContactPage() {
@@ -70,27 +72,31 @@ export default function ContactPage() {
             )}
           </>
         }
+        added={<AddedLine record={c} />}
         onEdit={() => setEditing(true)}
         onDelete={() => setDeleting(true)}
       />
       <div className={styles.columns}>
-        <Panel title="Deals" aside={c.deals.length ? `Main contact on ${c.deals.length}` : undefined}>
-          {c.deals.length ? (
-            <ul className={styles.list}>
-              {c.deals.map((deal) => (
-                <li key={deal.id} className={styles.item}>
-                  <Link to={`/deals/${deal.id}`} className={styles.itemName}>
-                    {deal.name}
-                  </Link>
-                  <StagePill stageKey={deal.stage} />
-                  <span className={`${styles.itemFigure} num`}>{money(deal.value)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className={styles.empty}>Not the main contact on any deal.</p>
-          )}
-        </Panel>
+        <div className={styles.stack}>
+          <Panel title="Deals" aside={c.deals.length ? `Main contact on ${c.deals.length}` : undefined}>
+            {c.deals.length ? (
+              <ul className={styles.list}>
+                {c.deals.map((deal) => (
+                  <li key={deal.id} className={styles.item}>
+                    <Link to={`/deals/${deal.id}`} className={styles.itemName}>
+                      {deal.name}
+                    </Link>
+                    <StagePill stageKey={deal.stage} />
+                    <span className={`${styles.itemFigure} num`}>{money(deal.value)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={styles.empty}>Not the main contact on any deal.</p>
+            )}
+          </Panel>
+          <History kind="contact" id={c.id} enabled={!deleted} />
+        </div>
         <div className={styles.stack}>
           <LogActivity contactId={c.id} />
           <Panel title="Timeline">

@@ -52,7 +52,7 @@ describe('NoServerBanner', () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ today: '2026-11-19' }), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
     await act(() => vi.advanceTimersByTimeAsync(5000))
-    expect(fetchMock).toHaveBeenCalledWith('/api/meta')
+    expect(fetchMock).toHaveBeenCalledWith('/api/health')
     expect(banner()).not.toBeInTheDocument()
   })
 

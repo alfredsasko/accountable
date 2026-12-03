@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { Toaster } from 'sonner'
 import Shell from '@/app/Shell'
 import { queryClient as defaultClient } from '@/app/queryClient'
+import AuthGate from '@/features/auth/AuthGate'
 import { useMode } from '@/lib/mode'
 import DashboardPage from '@/features/dashboard/DashboardPage'
 import PipelinePage from '@/features/pipeline/PipelinePage'
@@ -34,7 +35,7 @@ export function AppRoutes() {
 export function Messages() {
   // Sonner draws its own colors, so it takes the mode from us. Its dark toast is
   // black, so the background is set to the panel color to match the other panels.
-  const [mode] = useMode()
+  const mode = useMode()
   return (
     <Toaster
       theme={mode}
@@ -51,9 +52,11 @@ export function Messages() {
 export default function App({ client = defaultClient }: { client?: QueryClient }) {
   return (
     <QueryClientProvider client={client}>
-      <BrowserRouter>
-        <AppRoutes />
-      </BrowserRouter>
+      <AuthGate>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </AuthGate>
       <Messages />
     </QueryClientProvider>
   )

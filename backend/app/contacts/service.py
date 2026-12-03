@@ -7,13 +7,15 @@ from app.activities import service as activities_service
 from app.contacts.schemas import ContactDeletePreview, ContactDetail, ContactIn, ContactOut, ContactPatch
 from app.core import clock
 from app.core.errors import Invalid, NotFound
+from app.core.people import who_columns
 from app.core.schemas import Ref
 from app.deals.schemas import DealOut, deal_select
+from app.history import service as history
 from app.tables import contacts, deals, organizations
 
 
 def _select():
-    return select(contacts, organizations.c.name.label("organization_name")).select_from(
+    return select(contacts, organizations.c.name.label("organization_name"), *who_columns(contacts)).select_from(
         contacts.outerjoin(organizations, contacts.c.organization_id == organizations.c.id)
     )
 
@@ -51,31 +53,43 @@ def get_contact(conn: Connection, contact_id: int) -> ContactDetail:
     return ContactDetail(**base.model_dump(), deals=[DealOut.from_row(row, today) for row in rows])
 
 
-def create_contact(conn: Connection, data: ContactIn) -> ContactOut:
+def create_contact(conn: Connection, data: ContactIn, by: str) -> ContactOut:
     _check_organization(conn, data.organization_id)
     now = clock.now()
     new_id = conn.execute(
-        insert(contacts).values(**data.model_dump(), created_at=now, updated_at=now).returning(contacts.c.id)
+        insert(contacts)
+        .values(**data.model_dump(), created_at=now, created_by=by, updated_at=now, updated_by=by)
+        .returning(contacts.c.id)
     ).scalar_one()
     return _get(conn, new_id)
 
 
-def update_contact(conn: Connection, contact_id: int, data: ContactPatch) -> ContactOut:
-    _get(conn, contact_id)
-    values = data.sent()
-    if "organization_id" in values:
-        _check_organization(conn, values["organization_id"])
+def update_contact(conn: Connection, contact_id: int, data: ContactPatch, by: str) -> ContactOut:
+    before = history.snapshot(conn, "contact", contact_id)
+    sent = data.sent()
+    if "organization_id" in sent:
+        _check_organization(conn, sent["organization_id"])
+    values = history.differing(before, sent)
     if values:
-        conn.execute(update(contacts).where(contacts.c.id == contact_id).values(**values, updated_at=clock.now()))
+        now = clock.now()
+        conn.execute(
+            update(contacts).where(contacts.c.id == contact_id).values(**values, updated_at=now, updated_by=by)
+        )
+        history.add(conn, "contact", contact_id, list(values), by, now)
     return _get(conn, contact_id)
 
 
-def make_customer(conn: Connection, contact_id: int) -> Ref | None:
-    """Makes the contact a customer. Returns them only if their status changed."""
+def make_customer(conn: Connection, contact_id: int, by: str) -> Ref | None:
+    """Makes the contact a customer, as a change by the person who won their deal.
+    Returns them only if their status changed."""
     contact = _get(conn, contact_id)
     if contact.status == "customer":
         return None
-    conn.execute(update(contacts).where(contacts.c.id == contact_id).values(status="customer", updated_at=clock.now()))
+    now = clock.now()
+    conn.execute(
+        update(contacts).where(contacts.c.id == contact_id).values(status="customer", updated_at=now, updated_by=by)
+    )
+    history.add(conn, "contact", contact_id, ["status"], by, now)
     return Ref(id=contact.id, name=contact.name)
 
 
@@ -87,12 +101,20 @@ def delete_preview(conn: Connection, contact_id: int) -> ContactDeletePreview:
     return ContactDeletePreview(deals=deal_count, activities=activities_service.count_for_contact(conn, contact_id))
 
 
-def delete_contact(conn: Connection, contact_id: int) -> ContactDeletePreview:
-    """Keeps the contact's deals with no main contact, and deletes their own activities."""
+def delete_contact(conn: Connection, contact_id: int, by: str) -> ContactDeletePreview:
+    """Keeps the contact's deals with no main contact, and deletes their own activities.
+    Unlinking the deals counts as a change by the person who deleted the contact."""
     preview = delete_preview(conn, contact_id)
+    now = clock.now()
+    their_deals = conn.execute(select(deals.c.id).where(deals.c.main_contact_id == contact_id)).scalars().all()
     conn.execute(
-        update(deals).where(deals.c.main_contact_id == contact_id).values(main_contact_id=None, updated_at=clock.now())
+        update(deals)
+        .where(deals.c.main_contact_id == contact_id)
+        .values(main_contact_id=None, updated_at=now, updated_by=by)
     )
+    for deal_id in their_deals:
+        history.add(conn, "deal", deal_id, ["main_contact_id"], by, now)
+    history.forget(conn, "contact", [contact_id])
     activities_service.delete_for_contact(conn, contact_id)
     conn.execute(sql_delete(contacts).where(contacts.c.id == contact_id))
     return preview

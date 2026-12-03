@@ -203,6 +203,8 @@ test('add a deal with a column\'s "+", and it goes to the top at that stage', as
 
 test('a deal added at Won with a close date before this quarter says it is in Deals', async ({ page, api }) => {
   await page.goto('/pipeline')
+  // The board loads after the sign-in is checked, so wait for its cards first.
+  await expect(region(page, 'won').locator('[data-deal-id]').first()).toBeVisible()
   const before = await cardIds(page, 'won')
   await page.getByRole('button', { name: 'Add a deal at Won' }).click()
   const dialog = page.getByRole('dialog', { name: 'New deal' })
@@ -325,4 +327,25 @@ test('"See all in Deals" opens Deals searched for Won', async ({ page, api }) =>
   await expect(page.getByRole('searchbox', { name: 'Search deals' })).toHaveValue('Won')
   await expect(page.getByText(`${expected} of ${deals.length} deals`)).toBeVisible()
   expect(USUAL.won).toBe(100)
+})
+
+test("a move on the board names who made it, on the deal's timeline and in its history", async ({
+  page,
+  api,
+  signInAs,
+}) => {
+  const deal = columnOf(await board(api), 'new').deals[0]
+  await page.goto('/pipeline')
+  await signInAs(page, 'sam')
+  await expect(card(page, deal.id)).toBeVisible()
+  await dragTo(page, deal.id, 'qualified')
+  await expect(toast(page)).toContainText(`${deal.name} moved to Qualified.`)
+
+  await page.goto(`/deals/${deal.id}`)
+  const timeline = page.getByRole('list', { name: 'Timeline' }).getByRole('listitem')
+  await expect(timeline.first()).toContainText('Moved from New to Qualified')
+  await expect(timeline.first()).toContainText('2026-11-19 14:30 · Sam Lee')
+  const history = page.getByRole('list', { name: 'History' }).getByRole('listitem')
+  await expect(history.first()).toHaveText('Changed stage and probability2026-11-19 14:30 · Sam Lee')
+  await expect(page.getByText(/^Added /)).toContainText('· Changed 2026-11-19 by Sam Lee')
 })

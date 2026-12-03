@@ -2,19 +2,20 @@ from fastapi import APIRouter, Response
 
 from app.activities import service
 from app.activities.schemas import ActivityIn, ActivityOut, ActivityPatch, TimelineEntry
+from app.core.auth import CurrentUser
 from app.core.db import Conn
 
 router = APIRouter(tags=["activities"])
 
 
 @router.post("/activities", response_model=ActivityOut, status_code=201)
-def create_activity(data: ActivityIn, conn: Conn):
-    return service.create_activity(conn, data)
+def create_activity(data: ActivityIn, conn: Conn, user: CurrentUser):
+    return service.create_activity(conn, data, user.id)
 
 
 @router.patch("/activities/{activity_id}", response_model=ActivityOut)
-def update_activity(activity_id: int, data: ActivityPatch, conn: Conn):
-    return service.update_activity(conn, activity_id, data)
+def update_activity(activity_id: int, data: ActivityPatch, conn: Conn, user: CurrentUser):
+    return service.update_activity(conn, activity_id, data, user.id)
 
 
 @router.delete("/activities/{activity_id}", status_code=204)

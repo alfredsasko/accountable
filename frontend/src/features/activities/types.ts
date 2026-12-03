@@ -1,4 +1,5 @@
 import type { Ref } from '@/lib/api'
+import type { Person } from '@/lib/people'
 import type { StageKey } from '@/features/deals/stages'
 
 export type ActivityType = 'note' | 'call' | 'email'
@@ -15,6 +16,10 @@ export type TimelineEntry = {
   to_stage: StageKey | null
   deal: Ref | null
   contact: Ref | null
+  /** Who added the activity, or who made the stage change. Stage changes from
+   *  before people were recorded have nobody. */
+  created_by?: Person | null
+  updated_by?: Person | null
 }
 
 export type ActivityInput = {

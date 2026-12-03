@@ -1,3 +1,4 @@
+import type { Person } from '@/lib/people'
 import type { Ref } from '@/lib/api'
 import type { Deal } from '@/features/deals/types'
 import type { Status } from '@/features/contacts/StatusPill'
@@ -11,7 +12,9 @@ export type Contact = {
   organization: Ref | null
   status: Status
   created_at: string
+  created_by: Person | null
   updated_at: string
+  updated_by: Person | null
 }
 
 export type ContactDetail = Contact & { deals: Deal[] }

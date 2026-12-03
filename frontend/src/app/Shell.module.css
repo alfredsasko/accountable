@@ -58,15 +58,6 @@
   text-decoration: none;
 }
 
-/* Pinned to the bottom of the rail, apart from the page links */
-.toggle {
-  width: 100%;
-  margin-top: auto;
-  border: 0;
-  background: transparent;
-  font-family: inherit;
-}
-
 .link.active {
   background: var(--sea-green);
   color: var(--midnight);
@@ -76,7 +67,7 @@
 .main {
   flex: 1;
   min-width: 0;
-  padding: 20px 24px 24px;
+  padding: 0 24px 24px;
 }
 
 .tooltip {

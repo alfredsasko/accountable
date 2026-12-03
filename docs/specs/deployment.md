@@ -13,8 +13,8 @@ Part of the [Accountable spec](../spec.md). Where Accountable runs for the team,
 
 `render.yaml` at the root of the repository describes the service:
 
-- **Build:** install the frontend and backend packages, then build the frontend.
-- **Start:** run the database migrations, then start the API server, which also serves the built frontend.
+- **Build:** install uv, then the backend packages with it, then the frontend packages, then build the frontend. Python's version comes from `.python-version`, Node's from the file.
+- **Start:** start the API server on Render's port. It runs the database migrations before it answers, and also serves the built frontend.
 - **Health check:** `GET /api/health`.
 - **Settings:** names only. `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` are entered in Render's dashboard and never written in the file.
 
@@ -26,12 +26,14 @@ Part of the [Accountable spec](../spec.md). Where Accountable runs for the team,
 | `SUPABASE_URL` | The Supabase project's address | `.env` locally, Render's dashboard |
 | `SUPABASE_PUBLISHABLE_KEY` | The key the browser uses to sign in. Safe to show in the browser | `.env` locally, Render's dashboard |
 
-`.env.example` lists the three settings with empty values. `.env` is git-ignored. No secret is in the repository or in CI.
+`.env.example` lists the three settings with empty values. `.env` is git-ignored. No secret is in the repository or in CI. Where both have a setting, `.env` wins over the environment. Render has no `.env`, so it uses its dashboard's settings.
 
 ## Starting
 
 - **Migrations** run each time the app starts, before it answers. If one fails, the app doesn't start.
 - **Missing settings:** the app stops at once and names the missing settings.
+- **A database it can't reach,** such as a wrong password in `DATABASE_URL`: the app and `npm run seed` stop with one message giving the database's reason and what to check, instead of a long error. A wrong address gives up after 10 seconds.
+- **Row level security** is switched on for every table by the migration that adds it, so Supabase's Data API can't reach the data with the publishable key ([technical.md](technical.md#data-model)).
 - **Sample data** is never added on start. An empty Supabase stays empty until someone runs `npm run seed` ([sample-data.md](sample-data.md#reset)).
 
 ## Render's free plan

@@ -8,6 +8,9 @@ type Entry = { kind: string; id: number; description: string | null; deal: Ref |
 const timeline = (page: Page) => page.getByRole('list', { name: 'Timeline' })
 const entries = (page: Page) => timeline(page).getByRole('listitem')
 const toast = (page: Page) => page.locator('[data-sonner-toast]')
+const history = (page: Page) => page.getByRole('list', { name: 'History' }).getByRole('listitem')
+// The sample data's made-up teammates (backend/app/seed/generate.py). One has no display name.
+const TEAMMATE = '(Riley Chen|Morgan Adler|Nora Quinn|Ravi Shah|tom\\.becker@example\\.com)'
 
 async function openDealWithContact(api: APIRequestContext, stage = 'proposal'): Promise<Deal> {
   const deals = await getJson<Deal[]>(api, 'deals')
@@ -125,6 +128,8 @@ test('moving a deal with the stage bar adds "Moved from … to …"', async ({ p
   await page.getByRole('list', { name: 'Stage' }).getByRole('button', { name: 'Negotiation' }).click()
   await expect(toast(page)).toContainText(`${deal.name} moved to Negotiation.`)
   await expect(entries(page).first()).toContainText('Moved from Proposal to Negotiation')
+  await expect(entries(page).first()).toContainText('2026-11-19 14:30 · Jane Park')
+  await expect(history(page).first()).toHaveText('Changed stage and probability2026-11-19 14:30 · Jane Park')
   await expect(page.getByTestId('deal-probability')).toHaveText('75%')
   await expect(page.getByRole('list', { name: 'Stage' }).getByRole('button', { name: 'Negotiation' })).toHaveAttribute(
     'aria-current',
@@ -211,4 +216,74 @@ test('deleting a record from its own page goes back to its list', async ({ page,
   await page.getByRole('button', { name: 'Delete organization' }).click()
   await expect(page).toHaveURL(/\/organizations$/)
   await page.waitForLoadState('networkidle')
+})
+
+test('who added and last changed an organization, as two people', async ({ page, signInAs }) => {
+  await page.goto('/organizations')
+  await page.getByRole('button', { name: 'New organization' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New organization' })
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Fjord Analytics')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('link', { name: 'Fjord Analytics' }).click()
+  const added = page.getByText(/^Added /)
+  await expect(added).toHaveText('Added 2026-11-19 by Jane Park')
+
+  await signInAs(page, 'sam')
+  await page.getByRole('button', { name: 'Edit' }).click()
+  const edit = page.getByRole('dialog', { name: 'Edit organization' })
+  await edit.getByRole('textbox', { name: 'Notes' }).fill('Met at the trade fair')
+  await edit.getByRole('button', { name: 'Save' }).click()
+  await expect(edit).toBeHidden()
+  await expect(added).toHaveText('Added 2026-11-19 by Jane Park · Changed 2026-11-19 by Sam Lee')
+  await expect(history(page)).toHaveText([
+    'Changed notes2026-11-19 14:30 · Sam Lee',
+    'Added2026-11-19 14:30 · Jane Park',
+  ])
+  await expect(page.getByText('1 change', { exact: true })).toBeVisible()
+
+  // Saving with nothing changed adds nothing
+  await page.getByRole('button', { name: 'Edit' }).click()
+  await edit.getByRole('button', { name: 'Save' }).click()
+  await expect(edit).toBeHidden()
+  await expect(history(page)).toHaveCount(2)
+})
+
+test("a contact's history names the fields each save changed", async ({ page, api, signInAs }) => {
+  const deal = await openDealWithContact(api, 'negotiation')
+  const contact = deal.main_contact!
+  await page.goto(`/contacts/${contact.id}`)
+  await expect(history(page).last()).toHaveText(new RegExp(`^Added\\S+ \\d\\d:\\d\\d · ${TEAMMATE}$`))
+  const before = await history(page).count()
+
+  await signInAs(page, 'sam')
+  await page.getByRole('button', { name: 'Edit' }).click()
+  const edit = page.getByRole('dialog', { name: 'Edit contact' })
+  await edit.getByRole('textbox', { name: 'Phone' }).fill('+1 555 0100')
+  await edit.getByRole('textbox', { name: 'Job title' }).fill('Head of Fleet')
+  await edit.getByRole('button', { name: 'Save' }).click()
+  await expect(edit).toBeHidden()
+  await expect(history(page).first()).toHaveText('Changed phone and job title2026-11-19 14:30 · Sam Lee')
+  await expect(history(page)).toHaveCount(before + 1)
+  await expect(history(page).last()).toHaveText(new RegExp(`^Added\\S+ \\d\\d:\\d\\d · ${TEAMMATE}$`))
+})
+
+test('an activity logged as Sam Lee shows his name on the timeline, and sample records show the made-up teammates', async ({
+  page,
+  api,
+  signInAs,
+}) => {
+  const deal = await openDealWithContact(api)
+  await page.goto(`/deals/${deal.id}`)
+  await expect(page.getByText(/^Added /)).toHaveText(
+    new RegExp(`^Added \\S+ by ${TEAMMATE}( · Changed \\S+ by ${TEAMMATE})?$`),
+  )
+  for (const entry of await entries(page).all()) await expect(entry).toContainText(new RegExp(` · ${TEAMMATE}`))
+  // Its history: the moves that took it to Proposal, by the teammates, then who added it
+  await expect(history(page).filter({ hasText: 'Changed stage and probability' })).toHaveCount(2)
+  for (const line of await history(page).all()) await expect(line).toHaveText(new RegExp(` · ${TEAMMATE}$`))
+
+  await signInAs(page, 'sam')
+  await logActivity(page, 'Note', 'Asked for the security review')
+  await expect(entries(page).first()).toContainText('Asked for the security review')
+  await expect(entries(page).first()).toContainText('2026-11-19 14:30 · Sam Lee')
 })

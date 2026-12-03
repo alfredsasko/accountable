@@ -1,3 +1,6 @@
+from tests.integration.conftest import ALEX, JANE, SAM, who
+
+
 def test_create_update_and_delete(api):
     contact = api.contact("Jane Park")
     activity = api.activity(
@@ -130,3 +133,37 @@ def test_ties_are_ordered_by_id(api):
     for _ in range(3):
         timeline = api.get(f"/deals/{deal['id']}/timeline")
         assert [e["id"] for e in timeline] == list(reversed(ids))
+
+
+# ---------- Who added and last changed it ----------
+
+
+def test_who_added_and_last_changed_it(api):
+    deal = api.deal("Fleet pilot")
+    activity = api.activity("Called them", deal_id=deal["id"], follow_up_date="2026-11-24")
+    assert activity["created_by"] == activity["updated_by"] == who(JANE)
+
+    edited = api.as_person(SAM).patch(f"/activities/{activity['id']}", {"description": "Called them twice"})
+    assert edited["created_by"] == who(JANE)
+    assert edited["updated_by"] == who(SAM)
+
+
+def test_ticking_a_follow_up_counts_as_the_persons_change(api):
+    deal = api.deal("Fleet pilot")
+    activity = api.activity("Called them", deal_id=deal["id"], follow_up_date="2026-11-24")
+    ticked = api.as_person(SAM).patch(f"/activities/{activity['id']}", {"follow_up_done": True})
+    assert ticked["follow_up_done"] is True
+    assert ticked["updated_by"] == who(SAM)
+
+
+def test_timelines_show_who_added_each_activity_and_who_made_each_stage_change(api):
+    contact = api.contact("Mara Okafor")
+    deal = api.deal("Fleet pilot", main_contact_id=contact["id"])
+    api.as_person(SAM).activity("Sent the quote", deal_id=deal["id"])
+    api.move(deal["id"], "qualified")
+    api.as_person(ALEX).move(deal["id"], "proposal")
+    for timeline in (api.get(f"/deals/{deal['id']}/timeline"), api.get(f"/contacts/{contact['id']}/timeline")):
+        activity = next(e for e in timeline if e["kind"] == "activity")
+        assert activity["created_by"] == who(SAM)
+        changes = [(e["to_stage"], e["created_by"]) for e in timeline if e["kind"] == "stage_change"]
+        assert changes == [("proposal", who(ALEX)), ("qualified", who(JANE))]
