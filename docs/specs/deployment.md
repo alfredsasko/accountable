@@ -26,7 +26,7 @@ Part of the [Accountable spec](../spec.md). Where Accountable runs for the team,
 | `SUPABASE_URL` | The Supabase project's address | `.env` locally, Render's dashboard |
 | `SUPABASE_PUBLISHABLE_KEY` | The key the browser uses to sign in. Safe to show in the browser | `.env` locally, Render's dashboard |
 
-`.env.example` lists the three settings with empty values. `.env` is git-ignored. No secret is in the repository or in CI. Where both have a setting, `.env` wins over the environment. Render has no `.env`, so it uses its dashboard's settings.
+`.env.example` lists the three settings with empty values. It also lists `SUPABASE_TEST_PASSWORD`, the test accounts' password, with a note to ask the repository's owner for it ([development.md](development.md#signing-in)). The app doesn't read that one, and Render doesn't need it. `.env` is git-ignored. No secret is in the repository or in CI. Where both have a setting, `.env` wins over the environment. Render has no `.env`, so it uses its dashboard's settings.
 
 ## Starting
 

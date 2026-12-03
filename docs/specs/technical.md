@@ -5,18 +5,21 @@ Part of the [Accountable spec](../spec.md). How the app fits together, signing i
 ## How it fits together
 
 ```
-On Render:     Chrome  --  FastAPI (the built React app, and /api)  --  SQLAlchemy Core  --  Postgres on Supabase
-                  \-- sign-in --> Supabase Auth
+On Render:             Chrome  --  FastAPI (the built React app, and /api)  --  SQLAlchemy Core  --  Postgres on Supabase
+                          \-- sign-in --> Supabase Auth
 
-npm run dev:   Chrome  --  React app (Vite, port 5173)  --/api-->  FastAPI (port 8000)  --  Postgres on Supabase
-                  \-- sign-in --> Supabase Auth
+npm run dev:supabase:  Chrome  --  React app (Vite, port 5173)  --/api-->  FastAPI (port 8000)  --  Postgres on Supabase
+                          \-- sign-in --> Supabase Auth
 
-Tests:         Chrome  --  React app  --/api-->  FastAPI (test mode)  --  SQLite file of their own
-                  (test sign-in, no Supabase)
+npm run dev:           Chrome  --  React app (Vite, port 5173)  --/api-->  FastAPI (test mode, port 8000)  --  SQLite file data/dev.db
+                          (test sign-in, no Supabase)
+
+Tests:                 Chrome  --  React app  --/api-->  FastAPI (test mode)  --  SQLite file of their own
+                          (test sign-in, no Supabase)
 ```
 
 - **One service on Render:** FastAPI serves the API under `/api` and the built frontend for every other address, so a refresh on `/deals/12` opens that page. `npm run start` runs it the same way on your own computer ([development.md](development.md#setup-and-commands)).
-- **Running both in development:** `npm run dev` starts both servers together with `concurrently`. Vite passes `/api` requests on to FastAPI. Both use fixed ports and stop with an error if a port is taken, rather than move to another.
+- **Running both in development:** `npm run dev` and `npm run dev:supabase` start both servers together with `concurrently` (`scripts/dev.mjs`). Vite passes `/api` requests on to FastAPI. Both use fixed ports and stop with an error if a port is taken, rather than move to another.
 - **Host names:** the API answers only to `localhost`, `127.0.0.1` and the service's own Render address, which Render provides as `RENDER_EXTERNAL_HOSTNAME`. Requests under any other host name are refused, which blocks a web page from reading the data through DNS rebinding.
 - **One database layer:** SQLAlchemy Core with no raw SQL, the same code for Postgres and for the tests' SQLite. `DATABASE_URL` picks which.
 - **Where the rules live:** every business rule in the area files (the rules in [deals.md](deals.md), [activities.md](activities.md) and [records.md](records.md), and the figures in [dashboard.md](dashboard.md)) is in the backend's service layer, with one service for each area: organizations, contacts, deals, activities and the dashboard. Routes only call their own area's service, and never change the data themselves.
@@ -33,6 +36,7 @@ Tests:         Chrome  --  React app  --/api-->  FastAPI (test mode)  --  SQLite
 - **Supabase Auth,** with an email and password. The browser signs in with Supabase directly, using only the publishable key, and keeps the session in local storage.
 - **Settings in one place:** the browser gets the Supabase address and publishable key from `GET /api/config`, so they're set once, locally or in Render, and aren't built into the frontend.
 - **Every API request** carries the session's access token. The backend checks the token's signature and expiry on every request, and takes the person from it: their id, email and display name. It never takes the person from anything else in the request.
+- **Clock difference:** the check allows Supabase's clock and the server's to differ by up to 30 seconds. Supabase writes when a token was issued in whole seconds by its own clock, so without this a person who has just signed in could be refused.
 - **Refused:** a request with no token, or a token that's expired, altered or not from this Supabase project, gets a 401. Only `GET /api/health` and `GET /api/config` answer without a sign-in.
 - **People table:** each signed-in request saves the person's id, email and display name in `users`, if they've changed. Records point to `users`, so names show even though the backend can't list Supabase's people.
 - **Test mode:** with `ACCOUNTABLE_TEST=1`, the backend accepts tokens signed with a fixed test key kept in the repository, instead of Supabase's, and `GET /api/config` tells the frontend to use a test sign-in for made-up people. Nothing in test mode talks to Supabase. Test mode refuses to start unless `DATABASE_URL` is a SQLite file, so it can never run against the team's data. `render.yaml` never sets it.

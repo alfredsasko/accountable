@@ -25,6 +25,10 @@ from app.tables import users
 TEST_KEY = "accountable-test-mode-only-not-a-secret-0123456789"
 TEST_ISSUER = "accountable-test"
 AUDIENCE = "authenticated"
+# How far Supabase's clock and this server's may differ. Supabase writes the time a
+# token was issued in whole seconds by its own clock, so with no allowance a token
+# can look issued in the future here, and a person who has just signed in is refused.
+CLOCK_LEEWAY = timedelta(seconds=30)
 
 
 @dataclass(frozen=True)
@@ -88,6 +92,7 @@ class SupabaseTokens:
                 algorithms=["ES256", "RS256"],
                 audience=AUDIENCE,
                 issuer=self.issuer,
+                leeway=CLOCK_LEEWAY,
                 options={"require": ["exp", "sub"]},
             )
         except jwt.PyJWTError as error:

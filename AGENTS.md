@@ -39,7 +39,7 @@ All three always run, so one run shows every failure. The run ends with four tab
 - Secrets: gitleaks over the git history and the working tree. The git-ignored `.env` is allowed
 - `npm test`, with unit test coverage of at least 80% for both pytest and Vitest
 
-`npm run check:quick` runs the same without the end-to-end tests. `npm run format` fixes the formatting. Don't weaken a rule to make a check pass: fix the code, or ask first.
+`npm run check:quick` runs the same without the end-to-end tests. `npm run check:supabase` checks the three test accounts on the real Supabase. Run it only by hand: it needs the internet and the settings in `.env`, and Supabase limits sign-ins. `npm run format` fixes the formatting. Don't weaken a rule to make a check pass: fix the code, or ask first.
 
 Run `npm run check` before you call a piece of work done.
 
@@ -55,7 +55,7 @@ Run `npm run check` before you call a piece of work done.
 In `.claude/agents/`, both on Sonnet:
 
 - `reviewer`: reviews the branch against `docs/REVIEW.md` and reports findings by severity. Use it at Deploy
-- `ui-check`: screenshots each page of the running app (start `npm run dev:test` first: test mode, its own sample database, and the test sign-in for Jane Park) into `.playwright-mcp/` and reports anything broken, off-brand or off-spec
+- `ui-check`: screenshots each page of the running app (start `npm run dev` first: test mode, its own sample database, and the test sign-in for Jane Park) into `.playwright-mcp/` and reports anything broken, off-brand or off-spec
 - GitHub Actions (`.github/workflows/ci.yml`): on every push, gitleaks first, then `npm run check`. A failed run uploads the Playwright report. With `CI` set, the test suites run one after another, Playwright uses 2 workers, and the end-to-end tests run against the built app (`vite build` once, then `vite preview` per worker) instead of the dev server, because GitHub's 4-core runner is much slower than the local machine
 
 Update `docs/STATUS.md` when you finish a piece of work. When a change alters what the product does, update every area file in `docs/specs/` that it affects, in the same change. Update `docs/spec.md` too when the summary or the index changes, such as a new area file or something leaving "Not in the product". When something changes after `plan.md` is agreed, such as the person's correction or a review fix, update `plan.md` and the affected spec files in the same step and say why in `docs/STATUS.md`.

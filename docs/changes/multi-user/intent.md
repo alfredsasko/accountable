@@ -26,7 +26,7 @@ A small team shares one Accountable on the web. Everyone signs in and works on t
 ## Decisions
 
 - **Names:** "who added it" and the menu's initials use the display name set on the user in Supabase's dashboard, or the email if there isn't one. Initials come from the name, or from the part of the email before the @. Sample records are added and changed by made-up teammates, who exist only in the app and can't sign in (changed at the hand check; first "Sample data").
-- **Local development:** `npm run dev` signs in against the same Supabase that Render uses. `npm run seed` fills Supabase only when it's empty and refuses to wipe it, so it can't erase the team's data.
+- **Local development:** `npm run dev` runs on this computer in test mode, with local sample data and the test sign-in, and never touches Supabase. `npm run dev:supabase` signs in against the same Supabase that Render uses (changed at the hand check; first `npm run dev` was the Supabase one). The three test people also have Supabase accounts, whose password is kept out of the public repository. `npm run seed` fills Supabase only when it's empty and refuses to wipe it, so it can't erase the team's data.
 - **Search:** a thin top bar above every page's header row, with search on the left and the initials menu on the right. Results drop down as you type, grouped under Organizations, Contacts and Deals, up to 5 each. Arrow keys and Enter open one, and `/` focuses the box.
 
 ## Not in this change

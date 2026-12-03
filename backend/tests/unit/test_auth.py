@@ -100,6 +100,15 @@ def test_supabase_refuses_a_test_token_without_fetching_keys(supabase):
         tokens.check(make_test_token(JANE))
 
 
+def test_supabase_allows_its_clock_to_be_a_little_ahead(supabase):
+    # Supabase writes when the token was issued in whole seconds by its own clock,
+    # so a token used at once can look issued in the future here.
+    tokens, sign = supabase
+    assert tokens.check(sign(iat=datetime.now(UTC) + timedelta(seconds=5))) == JANE
+    with pytest.raises(BadToken):
+        tokens.check(sign(iat=datetime.now(UTC) + timedelta(minutes=5)))
+
+
 def test_supabase_refuses_another_projects_token(supabase):
     tokens, sign = supabase
     with pytest.raises(BadToken):

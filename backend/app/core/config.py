@@ -35,7 +35,7 @@ class Settings(BaseSettings):
         """.env wins over the shell, so a DATABASE_URL left in the shell for something else
         can't send the app to the wrong database. Render has no .env, so it uses its own
         settings. Test mode never reads .env: its settings come from the tests and
-        `npm run dev:test` only, so it never even sees the team's Supabase settings."""
+        `npm run dev` only, so it never even sees the team's Supabase settings."""
         if _test_mode_in_environment():
             return (init_settings, env_settings)
         return (init_settings, dotenv_settings, env_settings, file_secret_settings)
@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     # A local time such as 2026-11-19T14:30:00. The clock starts there and runs on.
     now: datetime | None = Field(None, validation_alias="ACCOUNTABLE_NOW")
     # Test mode: the test sign-in, POST /api/test/reset, and sample data in a new
-    # database. Only the tests and `npm run dev:test` set it, never Render.
+    # database. Only the tests and `npm run dev` set it, never Render.
     test: bool = Field(False, validation_alias="ACCOUNTABLE_TEST")
     # Host names the API answers to. Anything else is refused, so a web page
     # can't reach the API through DNS rebinding (its own name pointed at this computer).

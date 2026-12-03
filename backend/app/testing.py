@@ -1,5 +1,5 @@
 """Test mode only: POST /api/test/reset and POST /api/test/sign-in. main.py mounts
-them only when ACCOUNTABLE_TEST=1, which only the tests and `npm run dev:test` set."""
+them only when ACCOUNTABLE_TEST=1, which only the tests and `npm run dev` set."""
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel

@@ -7,6 +7,7 @@ Part of the [Accountable spec](../spec.md). Who can use Accountable, the sign-in
 - **A small team** shares one Accountable. Everyone works on the same organizations, contacts, deals and activities.
 - **Everyone can do everything.** There are no roles or permissions.
 - **Adding people:** someone with access to Supabase's dashboard adds each person there, with an email, a password and, if they like, a display name. There's no sign-up page in the app.
+- **Test accounts:** Supabase also has three shared test accounts for developers, with the same emails as the test sign-in: Jane Park, Sam Lee and `alex.morgan@example.com`. Their password is kept out of the repository, and is never the test sign-in's public password ([development.md](development.md#signing-in)).
 - **Taking someone off:** they're removed or blocked in Supabase's dashboard. Records they added keep showing their name.
 
 ## Names and initials

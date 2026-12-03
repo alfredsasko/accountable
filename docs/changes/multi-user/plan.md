@@ -61,8 +61,8 @@ The user menu and the theme:
 
 Commands:
 
-- `npm run dev`: uvicorn with `--factory app.main:create_app`, reading `.env`.
-- `npm run dev:test`: `scripts/dev-test.mjs` deletes `data/dev-test.db`, then starts both servers with `ACCOUNTABLE_TEST=1` and `DATABASE_URL=sqlite:///data/dev-test.db`. A Node script, so it works on Windows too. In test mode a new database fills itself with sample data, as today.
+- `npm run dev:supabase` (`npm run dev` until the hand check, section 5): uvicorn with `--factory app.main:create_app`, reading `.env`.
+- `npm run dev` (`npm run dev:test` until the hand check, section 5): `scripts/dev.mjs` deletes `data/dev.db`, then starts both servers with `ACCOUNTABLE_TEST=1` and `DATABASE_URL=sqlite:///data/dev.db`. A Node script, so it works on Windows too. In test mode a new database fills itself with sample data, as today.
 - `npm run start`: builds the frontend, then starts uvicorn on `$PORT`, or 8000. FastAPI serves `frontend/dist`, with `index.html` for any address that isn't under `/api` and isn't a file.
 - `npm run seed`: runs the migrations, then fills the database only if it's empty.
 
@@ -167,13 +167,13 @@ Grouped into eight parts. Each file belongs to one part only, so each part can g
 
 | File | Change |
 |---|---|
-| `package.json` (root) | `dev` (factory), `dev:test`, `start`, `seed` |
-| `scripts/dev-test.mjs` (new) | Starts both servers in test mode on a fresh `data/dev-test.db` |
+| `package.json` (root) | `dev`, `dev:supabase` (factory), `start`, `seed` |
+| `scripts/dev.mjs` (new) | Starts both servers in test mode on a fresh `data/dev.db`, or with `--supabase` against Supabase |
 | `e2e/servers.ts` | `DATABASE_URL` for each worker's file, test mode, the factory |
 | `e2e/fixtures.ts` | Signed in as Jane Park by default: a test session put in local storage before the page loads, and the `api` client sends its token. `test.use({ signedIn: false })` turns it off |
 | `e2e/app.spec.ts` | A screenshot of the sign-in screen, the top bar in the 1280 fit check, no requests leaving the computer (so no Supabase) |
-| `.claude/agents/ui-check.md` | Start `npm run dev:test`, sign in as Jane Park with the test password, switch the theme in the menu, open the search results and the menu |
-| `AGENTS.md` | ui-check needs `npm run dev:test`, not `npm run dev` |
+| `.claude/agents/ui-check.md` | Start `npm run dev`, sign in as Jane Park with the test password, switch the theme in the menu, open the search results and the menu |
+| `AGENTS.md` | ui-check needs `npm run dev` (test mode), not `npm run dev:supabase` |
 
 The lead agent, not a part, updates `docs/specs/technical.md`, `docs/specs/development.md` and `docs/STATUS.md` at the end of each phase.
 
@@ -419,3 +419,10 @@ What differs from the plan above, and why. The spec files are updated to match.
   - the frontend's `features/history/History.tsx` is a History panel at the bottom of the left column on each record page. Timeline stage changes show who made them.
   - the sample data comes from five made-up teammates (`TEAM` in `seed/generate.py`), only in the app's `users` table, never in Supabase Auth, replacing "Sample data" as the author. They draw from a random sequence of their own, so the records themselves are unchanged. Supabase was emptied and reseeded with it, at the person's request.
   - the intent's "Sample records show 'Sample data' as their author" and the spec's "Not in the product: a full history" changed with it.
+- **`npm run dev` is the local mode, and `npm run dev:supabase` the Supabase one.** At the hand check, the person followed the course's steps and expected `npm run dev` to run on local sample data with the made-up people, but it signed in against Supabase.
+  - `dev:test` became `dev` (`scripts/dev.mjs`, on `data/dev.db`), and the old `dev` became `dev:supabase` (`scripts/dev.mjs --supabase`). A plain `npm run dev` can no longer touch the team's data.
+  - the three test people also get accounts in the team's Supabase, which the person adds in the dashboard, so `npm start` and `dev:supabase` can be tried as someone else. The repository is public, so their password isn't `test-password` and isn't written in it. It's `SUPABASE_TEST_PASSWORD` in each developer's `.env`, and `.env.example` says to ask the repository's owner. The app doesn't read it.
+  - the intent's "Local development" decision changed with it. `development.md` has a new Signing in part.
+  - the person first gave the Supabase test accounts `test-password`, which is public. They now get a private one, and `development.md` says never to give a Supabase account `test-password`, with the SQL to change the test accounts' password. `test-password` stays for local test mode only.
+- **`npm run check:supabase`,** at the person's request: tests that sign in to the real Supabase as the three test accounts (`backend/supabase_checks/`). It's kept out of `npm run check`, because it needs the internet and the private password, which CI doesn't have, and Supabase limits sign-ins.
+- **The Supabase token check allows 30 seconds of clock difference** (`CLOCK_LEEWAY` in `core/auth.py`). `check:supabase` found that a token used at once could be refused as "not yet valid", because Supabase writes the issue time in whole seconds by its own clock. A person who had just signed in could be sent back to the sign-in screen.

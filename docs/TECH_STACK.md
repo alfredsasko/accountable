@@ -11,7 +11,7 @@ The app is deployed to Render as one web service (`render.yaml`), which serves t
 
 Commands are npm scripts in a `package.json` at the repo root, with `frontend/` as an npm workspace, so they work the same on Mac, Linux and Windows:
 
-- `npm run dev` starts the backend and the frontend together, against Supabase; `npm run dev:test` does the same in test mode, on a local sample database
+- `npm run dev` starts the backend and the frontend together in test mode, on a local sample database, and never touches Supabase; `npm run dev:supabase` does the same against Supabase
 - `npm run start` serves the built app the way Render does
 - `npm test` runs all the tests and fails if any test fails
 - `npm run seed` fills an empty database with the sample data, and refuses one with data in it

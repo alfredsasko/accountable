@@ -156,9 +156,29 @@
   - The sample data is now by five made-up teammates, only in the app's `users` table (never in Supabase Auth), instead of "Sample data". Their random sequence is separate, so the records are unchanged.
   - Tests: 13 new integration tests of the history, 5 new sample-data unit tests on every awkward date (replacing the "no author" ones), 10 Vitest tests (wording, panel, timeline names), and end-to-end checks of the history after edits as two people, a no-change save, a contact's edit, the sample teammates, and a board move as Sam Lee. `npm run check`: 727 tests pass (330 pytest, 331 Vitest, 66 Playwright).
   - Supabase, at the person's request: migrated to `0002` (the Postgres path ran for the first time here), emptied (sample data and the person's 4 deal edits) and reloaded: 25 organizations, 80 contacts, 140 deals, 350 activities, 409 moves all with a person, 610 history rows, 5 teammates beside the person's account. Row level security is on for `changes`. `npm start` serves it, and the history route refuses a request without a sign-in.
+- **`npm run dev` runs locally, and `npm run dev:supabase` against Supabase (2026-12-03):** a change after the plan, at the person's request.
+  - **Why:** following the course's steps, they ran `npm run dev` expecting local sample data and the made-up people. It used Supabase instead, where tom.becker@example.com (a sample teammate, never in Supabase Auth) couldn't sign in.
+  - **Renamed:** `dev:test` is now `dev` (`scripts/dev.mjs`, on `data/dev.db`), and the old `dev` is `dev:supabase`. A plain `npm run dev` can't touch the team's data.
+  - **Test accounts in Supabase:** the three test people also get Supabase accounts, which the person adds in the dashboard.
+  - **Their password:** the repository is public, so the password stays out of it. It's `SUPABASE_TEST_PASSWORD` in each developer's `.env`, and `.env.example` says to ask the repository's owner. The app doesn't read it. `test-password` stays documented, for local mode only.
+  - **Recorded in:** `plan.md` (section 5), `intent.md` (local development), `development.md` (commands, and a new Signing in part), `technical.md`, `deployment.md`, `accounts.md`, `TECH_STACK.md`, `AGENTS.md` and the ui-check agent.
+  - **Found afterwards (read-only check of Supabase):**
+    - The test accounts were given `test-password`, which is public, so anyone could have signed in to the live app with it. The person chose to give them a private password instead (`SUPABASE_TEST_PASSWORD`). `test-password` stays in the code and docs for local test mode only, where it can't reach Supabase. It's also a common placeholder, already public in the course's own repository.
+    - Jane's account was created as `jan.park@example.com`, so `jane.park@example.com` couldn't sign in.
+    - `development.md` now says never to give a Supabase account `test-password`, and has the SQL to change the test accounts' password.
+  - **Checked:**
+    - `npm run dev`: test mode on `data/dev.db`. The three test people sign in with `test-password`, and tom.becker@example.com and a wrong password are refused.
+    - `npm run dev:supabase`: Supabase mode, with no test sign-in, and a 401 without a sign-in.
+    - `npm run check`: 727 tests pass. Two earlier runs failed the one-second load check on the Deals page (1.03 and 1.07 seconds), with all three suites running at once. The test passed alone and in the third full run. The app's code didn't change.
+- **Test accounts fixed in Supabase, and `npm run check:supabase` (2026-12-03):** at the person's request.
+  - **Supabase now:** `jane.park@example.com` replaced the typo account, Jane and Sam have their display names, and none of the three accepts `test-password`. Checked read-only. The typo account left one row in the app's `users` table, which nothing points to, so it never shows.
+  - **The new command:** `npm run check:supabase` (`backend/supabase_checks/`) signs in to Supabase as each test account with `SUPABASE_TEST_PASSWORD`. It checks the app's token check gives the right email and display name, signs out, and checks `test-password` opens none of them. It also checks `SUPABASE_TEST_PASSWORD` isn't `test-password`. All 7 checks pass.
+  - **Why it isn't in `npm run check`:** it needs the internet and the private password, which CI doesn't have. Supabase also allows only about 30 sign-ins every 5 minutes, and the end-of-turn hook runs the checks after every turn. The person asked for it "in the npm run checks". It's `check:supabase` for these reasons.
+  - **Bug found by it and fixed:** the app refused a token used at once after sign-in when Supabase's clock was a moment ahead ("The token is not yet valid (iat)"). Supabase writes the time a token was issued in whole seconds, and the check allowed no difference, so a person who had just signed in could be sent back to the sign-in screen. The check now allows 30 seconds (`CLOCK_LEEWAY` in `core/auth.py`). A new unit test covers it: a token 5 seconds ahead is accepted, 5 minutes ahead is refused.
+  - **Recorded in:** `plan.md` (section 5), `development.md`, `technical.md` and `AGENTS.md`.
 - **Still to do, by the person:**
   - Try the app on the team's data with `npm start`: the History panels, and who moved each deal on its timeline.
-  - Check a display name set in Supabase (Authentication > Users) shows in the app after signing in again.
+  - Sign in as Jane Park with `npm start` and see her name in the user menu. `npm run check:supabase` already shows the app's token check reads it.
   - The first deploy to Render.
 
 ## Ideas for later
@@ -173,12 +193,12 @@
 
 ## How to run it
 
-**One-time setup:** install Node.js (24 or later), [uv](https://docs.astral.sh/uv/) and [gitleaks](https://github.com/gitleaks/gitleaks), then run `npm install` in this folder. uv installs Python 3.12 and the backend's packages by itself the first time. Copy `.env.example` to `.env` and fill in the three Supabase settings. Only `npm run dev`, `npm run start` and `npm run seed` need them.
+**One-time setup:** install Node.js (24 or later), [uv](https://docs.astral.sh/uv/) and [gitleaks](https://github.com/gitleaks/gitleaks), then run `npm install` in this folder. uv installs Python 3.12 and the backend's packages by itself the first time. Copy `.env.example` to `.env`, fill in the three Supabase settings, and ask the repository's owner for `SUPABASE_TEST_PASSWORD`. Only `npm run dev:supabase`, `npm run start` and `npm run seed` need them.
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Starts the API (port 8000) and the app (port 5173) against the team's Supabase, and opens the browser at http://localhost:5173. Ctrl+C stops both |
-| `npm run dev:test` | The same in test mode: a fresh local SQLite file of sample data (`data/dev-test.db`) and the test sign-in (`jane.park@example.com`, password `test-password`). No settings or internet needed |
+| `npm run dev` | Starts the API (port 8000) and the app (port 5173) in test mode, and opens the browser at http://localhost:5173: a fresh local SQLite file of sample data (`data/dev.db`) and the test sign-in (`jane.park@example.com`, `sam.lee@example.com` or `alex.morgan@example.com`, password `test-password`). No settings or internet needed, and never touches Supabase. Ctrl+C stops both |
+| `npm run dev:supabase` | The same against the team's Supabase. Sign in with your own account or a test account, whose password is `SUPABASE_TEST_PASSWORD` in `.env` |
 | `npm run start` | Builds the frontend and serves it with the API from one server at http://localhost:8000, the way Render does |
 | `npm run seed` | Fills the database in `DATABASE_URL` with sample data, only if it's empty. Refuses otherwise |
 | `npm test` | Runs pytest, Vitest and Playwright (Google Chrome) at the same time, all three even if one fails, and ends with tables of durations, exit codes, test counts and coverage. Playwright runs 4 workers, each with its own servers (ports 8010 and 5183 plus the worker's number) and database (`data/e2e-<n>.db`), so they don't touch your data and can run while `npm run dev` is running |
