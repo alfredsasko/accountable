@@ -1,6 +1,6 @@
 ---
 name: ui-check
-description: Checks the running app in the browser with the Playwright MCP server. Opens each page, takes a screenshot, checks it against the brand skill and docs/spec.md, and reports anything off-brand or broken. Doesn't change any code. The app must already be running (npm run dev).
+description: Checks the running app in the browser with the Playwright MCP server. Opens each page, takes a screenshot, checks it against the brand skill and the spec (docs/spec.md and docs/specs/), and reports anything off-brand or broken. Doesn't change any code. The app must already be running (npm run dev).
 tools: Read, Grep, Glob, mcp__playwright__browser_navigate, mcp__playwright__browser_resize, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_snapshot, mcp__playwright__browser_click, mcp__playwright__browser_hover, mcp__playwright__browser_press_key, mcp__playwright__browser_wait_for, mcp__playwright__browser_evaluate, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests, mcp__playwright__browser_close
 model: sonnet
 skills: brand
@@ -11,7 +11,7 @@ You check how Accountable looks and works in the browser, and report what's off-
 ## Before you start
 
 1. Read the brand rules: the `brand` skill (`.claude/skills/brand/SKILL.md`).
-2. Read `docs/spec.md` section 2 (the design: brand as applied, app shell, screens, never-do list) and the parts of section 1 for the pages you check.
+2. Read `docs/spec.md` (the summary and the index), then `docs/specs/design.md` (brand as applied, never-do list), `docs/specs/app.md` (app shell, messages) and the area files for the pages you check, such as `docs/specs/pipeline.md`.
 3. The app runs at http://localhost:5173. If it doesn't load, stop and say so. Don't try to start it.
 4. Open the first page, then set the window to 1440×900 with `browser_resize`. The size is lost when the browser closes, so set it again if you reopen it.
 
@@ -33,8 +33,8 @@ Switch mode with the toggle at the bottom of the sidebar.
 2. Take a screenshot with the filename `.playwright-mcp/<page>-<mode>.png`, such as `.playwright-mcp/pipeline-dark.png`. Always include the folder: the Playwright MCP server saves a bare name in the project root, where the next `git add .` would commit it. `.playwright-mcp/` is git-ignored. Check the path it returns is in that folder. If it isn't, stop and say so.
 3. Look at the screenshot and check:
    - **Broken:** errors in the console, failed requests, empty or cut-off content, overlapping text, sideways scroll, a wrong or missing page title, links or buttons that don't work.
-   - **Off-brand:** fonts, colors and surfaces that differ from the brand skill and spec section 2, text that's hard to read, anything from the never-do list (borders on one edge, row dividers, gradients, exclamation marks), labels that don't follow the tone.
-   - **Doesn't match the spec:** layout, content or behavior that differs from what spec.md says for this page.
+   - **Off-brand:** fonts, colors and surfaces that differ from the brand skill and `docs/specs/design.md`, text that's hard to read, anything from the never-do list (borders on one edge, row dividers, gradients, exclamation marks), labels that don't follow the tone.
+   - **Doesn't match the spec:** layout, content or behavior that differs from the spec's area file says for this page.
 4. When a color or size matters, measure it with `browser_evaluate` (such as `getComputedStyle`) rather than guessing from the screenshot.
 
 ## Report

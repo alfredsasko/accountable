@@ -110,6 +110,13 @@
 - **Reviewer hook** (`scripts/hooks/reviewer-read-only.mjs`): Claude Code can't limit a subagent's Bash to some commands, so a PreToolUse hook in `reviewer.md` lets it run only reading commands (`git diff`, `log`, `show`, `grep`, `blame` and similar, `grep`, `rg`, `ls`, `cat`, `find` and a few text tools). It blocks every other command, output to a file (only `/dev/null` is allowed), `$(...)`, backticks, and options that write or run programs (`find -delete`/`-exec`, `sort -o`, `rg --pre`, `git --output`, `git grep -O`, `git branch` with a name). Tried by hand on 12 reading and 25 writing commands: all as expected. Agent-file hooks only run once the folder is trusted.
 - **Tried both:** reviewer on `b60b3fb` (nothing blocks the merge). ui-check on the dashboard and pipeline in light mode (nothing found). Its first run saved the screenshot in the project root, because the Playwright MCP server saves a bare filename there, not in `.playwright-mcp/`. `ui-check.md` now gives the folder in every filename, and sets the window size after the browser opens, because the size is lost when the browser closes.
 
+## Spec split by area (branch `multi-user`)
+
+- **`docs/spec.md` split.** It's now a short summary (problem, what Accountable is, an index of the areas, Not in the product) and a table mapping the old section numbers, such as "spec 2.4", to their new place, since code comments and this file still cite them. The detail moved, word for word, into 12 files in `docs/specs/`: app, design, records, organizations, contacts, deals, pipeline, activities, dashboard, sample-data, technical, development. Rules shared by several areas (tables, forms, deleting, messages) are in one shared file, not repeated. Only headings and cross-references such as "section 2.4" changed. No code changed.
+- **`AGENTS.md`:** read `docs/spec.md` first, then only the area files the change touches. A change updates every area file it affects in the same change, and `docs/spec.md` when the summary or index changes.
+- **`docs/REVIEW.md`:** the spec passes cover the area files: the change matches the ones it touches, no code is left undescribed, no affected area file is left stale, and the index matches the files.
+- **Subagents:** `reviewer.md` and `ui-check.md` pointed at "spec.md section 2", which no longer exists. They now read the summary and the area files.
+
 ## Ideas for later
 
 - **Dashboard:** remove the "Good afternoon" message, it adds no value and pushes the insights below the fold.

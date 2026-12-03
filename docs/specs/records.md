@@ -1,0 +1,63 @@
+# Spec: Records, tables, forms and deleting
+
+Part of the [Accountable spec](../spec.md). What organizations, contacts, deals and activities have in common: the shared record rules, the three tables, the add and edit forms, and deleting.
+
+Each record's own fields are in its area file: [organizations.md](organizations.md), [contacts.md](contacts.md), [deals.md](deals.md) and [activities.md](activities.md).
+
+## Shared record rules
+
+Organizations, contacts, deals and activities keep the time they were created and last updated.
+
+A record that links to something that doesn't exist, such as an organization that was never created, is refused.
+
+## Tables
+
+Organizations, Contacts and Deals all behave the same way:
+
+- **Search:** filters as you type, ignores case, and matches the text of any column shown. Typing "proposal" finds deals at Proposal. The search is kept in the address as `?q=`.
+- **Sort:** click a heading to sort by it. The first click sorts ascending, for numbers too. Click again to reverse. An arrow shows the direction.
+- **Count:** the table shows how many rows there are, such as "60 contacts", or "12 of 60 contacts" while filtered.
+- **Add:** a "New organization", "New contact" or "New deal" button.
+- **Edit and delete:** buttons on every row. Clicking anywhere else on the row opens the record.
+- **One page:** all rows are on one page, and the headings stay in view while scrolling. There's no pagination.
+
+| Table | Columns | Starts sorted by |
+|---|---|---|
+| Organizations | Name, Industry, Website, Contacts, Open deals, Open value | Name, A to Z |
+| Contacts | Name, Status, Organization, Job title, Email, Phone | Name, A to Z |
+| Deals | Name, Organization, Main contact, Stage, Value, Probability, Expected revenue, Close date | Close date, soonest first, with undated deals last |
+
+Contacts also have a status filter: All, Lead, Qualified or Customer, each with its count. It works together with the search.
+
+**On screen**
+
+- **Header row:** the title and count, the search box and the New button. Contacts also have their status filter as a segmented control.
+- **Row actions:** pencil and bin icon buttons at the end of each row, labeled for screen readers, such as "Edit Acme Freight".
+- **Badges:** stages and statuses show as colored pills.
+- **Figures:** money and dates are right-aligned in JetBrains Mono.
+
+## Forms
+
+Every add and edit form opens in a dialog over the current page.
+
+- **Labels and errors:** labels sit above the fields. Required fields are marked, and errors show under the field. Errors from the server show under the matching field.
+- **Saving:** Save stays disabled until the required fields are filled. Saving closes the dialog, and the page updates. Saving a form gives no message, because the change is visible.
+- **Filling:** a form fills itself only when its dialog opens, so a refresh in the background doesn't wipe what's being typed.
+
+## Deleting
+
+| Deleting | Kept, but unlinked | Deleted with it |
+|---|---|---|
+| Organization | Its contacts and deals, which are left with no organization | Nothing else |
+| Contact | The deals they're the main contact on, which are left with no main contact | Their own activities. Their deals' activities stay |
+| Deal | Its organization and main contact | Its activities and stage changes |
+| Activity | Nothing | Nothing else |
+
+The confirmation gives the real counts (below). A delete can't be undone.
+
+**Delete confirmations**, with the real counts:
+
+- "Delete Northwind Logistics? Its 4 contacts and 3 deals will be kept, with no organization."
+- "Delete Jane Park? Their 2 deals will be kept, with no main contact. Their 6 activities will be deleted."
+- "Delete Acme renewal? Its 5 activities and 3 stage changes will be deleted."
+- Each one ends: "This can't be undone." The buttons are Cancel and "Delete organization", "Delete contact" or "Delete deal", in Raspberry.

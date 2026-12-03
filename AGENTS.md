@@ -4,7 +4,8 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-- `docs/spec.md`: the whole product as it stands today. Read this first
+- `docs/spec.md`: a short summary of the whole product as it stands today, with an index of the area files. Read this first
+- `docs/specs/<area>.md`: the detail of the spec, one file per product area, such as `docs/specs/deals.md`. After `docs/spec.md`, read only the area files the current change touches
 - `docs/changes/<branch name>/`: one folder per change, named after its branch, with:
   - `intent.md`: what the change is for
   - `plan.md`: how it's built, in phases
@@ -57,4 +58,4 @@ In `.claude/agents/`, both on Sonnet:
 - `ui-check`: screenshots each page of the running app (start `npm run dev` first) into `.playwright-mcp/` and reports anything broken, off-brand or off-spec
 - GitHub Actions (`.github/workflows/ci.yml`): on every push, gitleaks first, then `npm run check`. A failed run uploads the Playwright report. With `CI` set, the test suites run one after another, Playwright uses 2 workers, and the end-to-end tests run against the built app (`vite build` once, then `vite preview` per worker) instead of the dev server, because GitHub's 4-core runner is much slower than the local machine
 
-Update `docs/STATUS.md` when you finish a piece of work. When a change alters what the product does, update `docs/spec.md` to match. When something changes after `plan.md` is agreed, such as the person's correction or a review fix, update `plan.md` and `spec.md` in the same step and say why in `docs/STATUS.md`.
+Update `docs/STATUS.md` when you finish a piece of work. When a change alters what the product does, update every area file in `docs/specs/` that it affects, in the same change. Update `docs/spec.md` too when the summary or the index changes, such as a new area file or something leaving "Not in the product". When something changes after `plan.md` is agreed, such as the person's correction or a review fix, update `plan.md` and the affected spec files in the same step and say why in `docs/STATUS.md`.

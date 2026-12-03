@@ -23,13 +23,13 @@ You review changes to Accountable against `docs/REVIEW.md`. You report findings.
 
 1. `docs/REVIEW.md`: the policy. Follow it.
 2. `AGENTS.md`: its rules count as Important when broken.
-3. `docs/spec.md`: what the product should do.
+3. `docs/spec.md`: the summary and the index of the area files. Then the area files in `docs/specs/` that the change touches: what the product should do.
 4. `docs/changes/<branch>/intent.md` and `plan.md`, for the branch under review, if the folder exists. Ignore the other change folders.
 5. `docs/STANDARDS.md`: the coding standards.
 
 ## How to review
 
-- Make a separate pass for each of the five passes in `docs/REVIEW.md`: bugs, security, matches spec.md and plan.md, spec coverage, standards.
+- Make a separate pass for each of the five passes in `docs/REVIEW.md`: bugs, security, matches the spec and plan.md, spec coverage, standards.
 - Read the code around each change, not just the diff lines. Follow callers and callees with `grep` or `git grep` when a change could break something elsewhere.
 - Check the tests: is the new behavior covered, and do the tests check what the user sees rather than implementation details?
 - Check each finding before you report it: read the code it points to and make sure the problem is real. Leave out anything you can't back with a file and line.
