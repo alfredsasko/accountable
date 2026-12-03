@@ -39,7 +39,7 @@ All three always run, so one run shows every failure. The run ends with four tab
 - Secrets: gitleaks over the git history and the working tree. The git-ignored `.env` is allowed
 - `npm test`, with unit test coverage of at least 80% for both pytest and Vitest
 
-`npm run check:quick` runs the same without the end-to-end tests. `npm run check:supabase` checks the three test accounts on the real Supabase. Run it only by hand: it needs the internet and the settings in `.env`, and Supabase limits sign-ins. `npm run format` fixes the formatting. Don't weaken a rule to make a check pass: fix the code, or ask first.
+`npm run check:quick` runs the same without the end-to-end tests. `npm run check:supabase` checks the three test accounts, and that sign-ups are off, on the real Supabase. Run it only by hand: it needs the internet and the settings in `.env`, and Supabase limits sign-ins. `npm run format` fixes the formatting. Don't weaken a rule to make a check pass: fix the code, or ask first.
 
 Run `npm run check` before you call a piece of work done.
 

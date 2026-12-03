@@ -3,7 +3,10 @@
 import re
 from datetime import timedelta
 
+import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
+from fastapi.routing import iter_route_contexts
 from sqlalchemy import select
 
 from app.core.auth import User, make_test_token
@@ -23,15 +26,16 @@ BAD_HEADERS = {
 
 
 def protected_routes(app) -> list[tuple[str, str]]:
-    """Every method and path the app has, from its own list, but the open ones and
-    /test/*, with 1 for each id."""
+    """Every method and path the app serves, from its route list, so routes left out
+    of the API's schema count too, but the open ones and /test/*, with 1 for each id."""
     result = []
-    for route, methods in app.openapi()["paths"].items():
-        if route in OPEN or route.startswith("/api/test/"):
+    for route in iter_route_contexts(app.routes):
+        assert route.path, route
+        if route.path in OPEN or route.path.startswith("/api/test/"):
             continue
-        assert route.startswith("/api/"), route
-        path = re.sub(r"\{[^}]+\}", "1", route)
-        result.extend((method.upper(), path) for method in methods)
+        assert route.path.startswith("/api/"), route.path
+        path = re.sub(r"\{[^}]+\}", "1", route.path)
+        result.extend((method, path) for method in route.methods or [] if method != "HEAD")
     return result
 
 
@@ -48,6 +52,25 @@ def test_every_route_refuses_a_request_without_a_good_token(client, bad):
 def test_health_and_config_answer_without_a_sign_in(client):
     for path in OPEN:
         assert client.get(path, headers={"Authorization": ""}).status_code == 200
+
+
+def test_the_api_schema_and_its_docs_pages_arent_served(client):
+    for path in ["/docs", "/redoc", "/openapi.json"]:
+        assert client.get(path, headers={"Authorization": ""}).status_code == 404, path
+
+
+def test_an_outage_at_supabase_doesnt_sign_anyone_out(make_client, monkeypatch):
+    client = make_client(test=False, **SUPABASE)
+    tokens = client.app.state.tokens
+
+    def supabase_down():
+        raise jwt.PyJWKClientConnectionError("Fail to fetch data from the url")
+
+    monkeypatch.setattr(tokens.keys, "fetch_data", supabase_down)
+    token = jwt.encode({"sub": JANE.id}, ec.generate_private_key(ec.SECP256R1()), algorithm="ES256")
+    response = client.get("/api/organizations", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Can't check the sign-in right now. Try again."}
 
 
 def test_the_person_is_saved_and_a_changed_name_is_saved_too(client):

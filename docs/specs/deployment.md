@@ -26,7 +26,23 @@ Part of the [Accountable spec](../spec.md). Where Accountable runs for the team,
 | `SUPABASE_URL` | The Supabase project's address | `.env` locally, Render's dashboard |
 | `SUPABASE_PUBLISHABLE_KEY` | The key the browser uses to sign in. Safe to show in the browser | `.env` locally, Render's dashboard |
 
+`DATABASE_URL` is Supabase's "Session pooler" string: the direct address is IPv6 only, which Render can't reach.
+
 `.env.example` lists the three settings with empty values. It also lists `SUPABASE_TEST_PASSWORD`, the test accounts' password, with a note to ask the repository's owner for it ([development.md](development.md#signing-in)). The app doesn't read that one, and Render doesn't need it. `.env` is git-ignored. No secret is in the repository or in CI. Where both have a setting, `.env` wins over the environment. Render has no `.env`, so it uses its dashboard's settings.
+
+## Supabase project settings
+
+Set in Supabase's dashboard. The app can't set them, and relies on them.
+
+| Setting | Value | Why |
+|---|---|---|
+| Allow new users to sign up | Off | The app takes anyone with a token from this project as a teammate. Every browser gets the publishable key from `GET /api/config`, so with sign-ups on, anyone could make an account and see all the data |
+| Anonymous sign-ins | Off | An anonymous sign-in also gets a token the app would take |
+| Email provider | On | People sign in with an email and a password |
+| JWT signing keys | Asymmetric (ES256), not the legacy shared secret | The backend accepts only ES256 or RS256 tokens, checked against the project's public keys |
+| Leaked password protection | Off | Only on Supabase's Pro plan. People are added in the dashboard by a teammate, who sets their password |
+
+`npm run check:supabase` checks the first two from Supabase's public auth settings ([development.md](development.md#setup-and-commands)).
 
 ## Starting
 

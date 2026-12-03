@@ -42,6 +42,11 @@ class BadToken(Exception):
     """A token that's missing, expired, altered or from somewhere else."""
 
 
+class KeysUnavailable(Exception):
+    """Supabase's signing keys couldn't be fetched, so the token can't be checked.
+    Not a BadToken: an outage at Supabase mustn't sign anyone out."""
+
+
 def _user(claims: dict[str, Any]) -> User:
     if not claims.get("sub"):
         raise BadToken("No sub")
@@ -95,6 +100,8 @@ class SupabaseTokens:
                 leeway=CLOCK_LEEWAY,
                 options={"require": ["exp", "sub"]},
             )
+        except jwt.PyJWKClientConnectionError as error:
+            raise KeysUnavailable(str(error)) from error
         except jwt.PyJWTError as error:
             raise BadToken(str(error)) from error
         return _user(claims)
@@ -124,6 +131,10 @@ def _checked_token(request: Request) -> User:
         return request.app.state.tokens.check(token)
     except BadToken as error:
         raise HTTPException(status_code=401, detail="Not signed in") from error
+    except KeysUnavailable as error:
+        # A 401 would end the session in the browser, so an outage gets a 503,
+        # which the frontend treats like any other server error and retries.
+        raise HTTPException(status_code=503, detail="Can't check the sign-in right now. Try again.") from error
 
 
 def save_person(conn: Connection, user: User) -> None:

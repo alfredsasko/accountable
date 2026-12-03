@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiError, api, isUnreachable, onSignedOut, setAccessTokenSource } from '@/lib/api'
+import { ApiError, api, isUnreachable, isWorthRetrying, onSignedOut, setAccessTokenSource } from '@/lib/api'
 
 function respond(status: number, body: unknown, headers: Record<string, string> = {}) {
   vi.stubGlobal(
@@ -102,5 +102,15 @@ describe('api', () => {
     respond(404, { detail: 'Deal not found' })
     await failure(api.get('/deals/9'))
     expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps the session when the server can't check the sign-in, and retries", async () => {
+    const listener = vi.fn()
+    const stop = onSignedOut(listener)
+    respond(503, { detail: "Can't check the sign-in right now. Try again." })
+    const error = await failure(api.get('/deals'))
+    stop()
+    expect(listener).not.toHaveBeenCalled()
+    expect(isWorthRetrying(error)).toBe(true)
   })
 })

@@ -2,7 +2,8 @@
 
 Signs in as Jane Park, Sam Lee and alex.morgan@example.com with SUPABASE_TEST_PASSWORD,
 checks the app's own token check knows who each one is, then signs out. Also checks
-that the public test-mode password opens none of them.
+that the public test-mode password opens none of them, and that nobody can sign up or
+sign in anonymously.
 
 Not part of `npm run check`: it needs the internet, the settings in .env and the private
 password, which CI doesn't have, and Supabase allows only about 30 sign-ins per 5
@@ -105,6 +106,19 @@ def sign_in(settings: CheckSettings, email: str, password: SecretStr) -> tuple[i
 def sign_out(settings: CheckSettings, session: dict[str, Any]) -> None:
     """Ends the session the check started, so it leaves no signed-in session behind."""
     _post(settings, "logout", {}, token=session["access_token"])
+
+
+def test_nobody_can_sign_up_or_sign_in_anonymously(settings):
+    # The app takes anyone with a token from this project as a teammate, so Supabase
+    # must hand tokens only to the people added in its dashboard.
+    request = urllib.request.Request(
+        f"{settings.supabase_url.rstrip('/')}/auth/v1/settings",
+        headers={"apikey": settings.supabase_publishable_key},
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:
+        auth = json.load(response)
+    assert auth["disable_signup"] is True, "Sign-ups are on. Turn off 'Allow new users to sign up' in Supabase."
+    assert auth["external"]["anonymous_users"] is False, "Anonymous sign-ins are on. Turn them off in Supabase."
 
 
 def test_the_test_accounts_password_isnt_the_public_test_mode_password(settings):

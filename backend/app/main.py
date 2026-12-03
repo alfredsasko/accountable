@@ -115,7 +115,9 @@ def create_app(settings: Settings | None = None, frontend: Path | None = DIST) -
         yield
         engine.dispose()
 
-    app = FastAPI(title="Accountable", lifespan=lifespan)
+    # No /docs, /redoc or /openapi.json: they'd describe the whole API to anyone,
+    # with no sign-in. Only /api/health and /api/config are open.
+    app = FastAPI(title="Accountable", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.settings = settings
     app.state.tokens = TestModeTokens() if settings.test else SupabaseTokens(settings.supabase_url)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.hosts)

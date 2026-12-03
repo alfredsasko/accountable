@@ -6,7 +6,7 @@ Part of the [Accountable spec](../spec.md). Who can use Accountable, the sign-in
 
 - **A small team** shares one Accountable. Everyone works on the same organizations, contacts, deals and activities.
 - **Everyone can do everything.** There are no roles or permissions.
-- **Adding people:** someone with access to Supabase's dashboard adds each person there, with an email, a password and, if they like, a display name. There's no sign-up page in the app.
+- **Adding people:** someone with access to Supabase's dashboard adds each person there, with an email, a password and, if they like, a display name. There's no sign-up page in the app, and sign-ups are turned off in Supabase, so nobody can add themselves ([deployment.md](deployment.md#supabase-project-settings)).
 - **Test accounts:** Supabase also has three shared test accounts for developers, with the same emails as the test sign-in: Jane Park, Sam Lee and `alex.morgan@example.com`. Their password is kept out of the repository, and is never the test sign-in's public password ([development.md](development.md#signing-in)).
 - **Taking someone off:** they're removed or blocked in Supabase's dashboard. Records they added keep showing their name.
 
@@ -62,6 +62,7 @@ Signed out, every address in the app shows the sign-in screen instead of the pag
 - Signing in lasts until the person signs out, in this browser. Closing the tab or the browser doesn't sign them out.
 - The app renews the sign-in in the background, so nobody is signed out halfway through their work.
 - If the sign-in can't be renewed, such as when the person was removed in Supabase, the next request is refused and the app goes to the sign-in screen with "You've been signed out. Sign in again." Anything typed into an open form is lost.
+- If Supabase is down and the server can't check a sign-in, nobody is signed out. The request fails like any other server error, and loading is tried again.
 
 ## User menu
 

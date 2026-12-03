@@ -4,14 +4,14 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import ec
-from jwt.algorithms import ECAlgorithm
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 
 from app.core.auth import (
     AUDIENCE,
     TEST_ISSUER,
     TEST_KEY,
     BadToken,
+    KeysUnavailable,
     SupabaseTokens,
     TestModeTokens,
     User,
@@ -69,49 +69,112 @@ def test_the_name_is_the_display_name_or_empty():
     assert TestModeTokens().check(make_test_token(JANE)).name == "Jane Park"
 
 
+# The project's signing keys, as Supabase would publish them: one of each kind the
+# app accepts. Made once, since an RSA key takes a moment.
+PROJECT_KEYS = {"ES256": ec.generate_private_key(ec.SECP256R1()), "RS256": rsa.generate_private_key(65537, 2048)}
+PROJECT_JWKS = {
+    "keys": [
+        {**jwt.get_algorithm_by_name(alg).to_jwk(key.public_key(), as_dict=True), "kid": alg, "alg": alg, "use": "sig"}
+        for alg, key in PROJECT_KEYS.items()
+    ]
+}
+
+
+def supabase_token(alg: str = "ES256", key=None, kid: str | None = None, **changes) -> str:
+    """A token shaped like Supabase's, signed with the project's key unless another is given."""
+    changes.setdefault("iss", f"{SUPABASE_URL}/auth/v1")
+    return jwt.encode(claims(**changes), key or PROJECT_KEYS[alg], algorithm=alg, headers={"kid": kid or alg})
+
+
+def with_payload_of(token: str, other: str) -> str:
+    """The token's signature on another token's claims: someone changed who it's for."""
+    header, _, signature = token.split(".")
+    return f"{header}.{other.split('.')[1]}.{signature}"
+
+
 @pytest.fixture
 def supabase(monkeypatch):
-    """Supabase's checks, with a signing key of our own instead of the project's,
-    and no calls to Supabase."""
-    private_key = ec.generate_private_key(ec.SECP256R1())
+    """Supabase's checks against PROJECT_JWKS instead of the project's keys, with no
+    calls to Supabase. Returns the checks and the list of key fetches."""
     tokens = SupabaseTokens(SUPABASE_URL)
+    fetches = []
 
-    def signing_key(token: str):
-        return jwt.PyJWK.from_dict(ECAlgorithm.to_jwk(private_key.public_key(), as_dict=True), "ES256")
+    def fetch_keys():
+        fetches.append(1)
+        return PROJECT_JWKS
 
-    monkeypatch.setattr(tokens.keys, "get_signing_key_from_jwt", signing_key)
-    monkeypatch.setattr(tokens.keys, "fetch_data", lambda: pytest.fail("Fetched Supabase's keys"))
-
-    def sign(**changes) -> str:
-        changes.setdefault("iss", f"{SUPABASE_URL}/auth/v1")
-        return jwt.encode(claims(**changes), private_key, algorithm="ES256")
-
-    return tokens, sign
+    monkeypatch.setattr(tokens.keys, "fetch_data", fetch_keys)
+    return tokens, fetches
 
 
-def test_a_token_signed_with_the_projects_key_gives_its_person(supabase):
-    tokens, sign = supabase
-    assert tokens.check(sign()) == JANE
+@pytest.mark.parametrize("alg", ["ES256", "RS256"])
+def test_a_token_signed_with_the_projects_key_gives_its_person(supabase, alg):
+    tokens, _ = supabase
+    assert tokens.check(supabase_token(alg)) == JANE
 
 
-def test_supabase_refuses_a_test_token_without_fetching_keys(supabase):
+@pytest.mark.parametrize(
+    "token",
+    [
+        supabase_token(exp=datetime.now(UTC) - timedelta(minutes=1)),
+        supabase_token(exp=None),
+        supabase_token(aud="anon"),
+        supabase_token(iss="https://another-project.supabase.example/auth/v1"),
+        supabase_token(sub=None),
+        with_payload_of(supabase_token(), supabase_token(sub="user-2")),
+        supabase_token(key=ec.generate_private_key(ec.SECP256R1())),
+        supabase_token(kid="a-key-the-project-doesnt-have"),
+        "not a token",
+    ],
+    ids=[
+        "expired",
+        "no expiry",
+        "wrong audience",
+        "another project",
+        "no sub",
+        "altered",
+        "another key",
+        "unknown key id",
+        "not a token",
+    ],
+)
+def test_supabase_refuses_a_bad_token(supabase, token):
     tokens, _ = supabase
     with pytest.raises(BadToken):
-        tokens.check(make_test_token(JANE))
+        tokens.check(token)
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        make_test_token(JANE),
+        jwt.encode(claims(iss=f"{SUPABASE_URL}/auth/v1"), "", algorithm="none"),
+    ],
+    ids=["test token (HS256)", "unsigned (none)"],
+)
+def test_supabase_refuses_other_algorithms_without_fetching_keys(supabase, token):
+    tokens, fetches = supabase
+    with pytest.raises(BadToken):
+        tokens.check(token)
+    assert fetches == []
 
 
 def test_supabase_allows_its_clock_to_be_a_little_ahead(supabase):
     # Supabase writes when the token was issued in whole seconds by its own clock,
     # so a token used at once can look issued in the future here.
-    tokens, sign = supabase
-    assert tokens.check(sign(iat=datetime.now(UTC) + timedelta(seconds=5))) == JANE
+    tokens, _ = supabase
+    assert tokens.check(supabase_token(iat=datetime.now(UTC) + timedelta(seconds=5))) == JANE
     with pytest.raises(BadToken):
-        tokens.check(sign(iat=datetime.now(UTC) + timedelta(minutes=5)))
+        tokens.check(supabase_token(iat=datetime.now(UTC) + timedelta(minutes=5)))
 
 
-def test_supabase_refuses_another_projects_token(supabase):
-    tokens, sign = supabase
-    with pytest.raises(BadToken):
-        tokens.check(sign(iss="https://another-project.supabase.example/auth/v1"))
-    with pytest.raises(BadToken):
-        tokens.check(sign(exp=datetime.now(UTC) - timedelta(minutes=1)))
+def test_supabase_keys_that_cant_be_fetched_arent_a_bad_token(supabase, monkeypatch):
+    # A bad token signs the person out, so an outage at Supabase mustn't look like one.
+    tokens, _ = supabase
+
+    def supabase_down():
+        raise jwt.PyJWKClientConnectionError("Fail to fetch data from the url")
+
+    monkeypatch.setattr(tokens.keys, "fetch_data", supabase_down)
+    with pytest.raises(KeysUnavailable):
+        tokens.check(supabase_token())
